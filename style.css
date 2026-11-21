@@ -38,6 +38,13 @@ body {
 
 /* ────────────── Legend Style ────────────── */
 
+.legend-logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  margin-right: 10px;
+}
+
 .legend-heading {
   font-size: 22px;
   font-weight: 700;
@@ -1133,6 +1140,12 @@ body {
      einzeilig, Zähler und Zoom nebeneinander. Am Desktop bleibt alles wie gehabt. */
   .legend-heading {
     font-size: 18px;
+  }
+
+  .legend-logo {
+    width: 30px;
+    height: 30px;
+    margin-right: 8px;
   }
 
   .legend-subtext br {

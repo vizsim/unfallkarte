@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-wordmark-dark.svg">
+    <img src="public/logo-wordmark-light.svg" alt="Unfallkarte" height="80">
+  </picture>
+</p>
+
 ![Status: Beta](https://img.shields.io/badge/Status-Beta-4338ca)
 ![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)
 
@@ -202,7 +209,9 @@ uv run unfallkarte publish build && uv run unfallkarte publish deploy   # data.v
 ```
 
 Ein neues Unfalljahr ist ein YAML-Block in `pipeline/config/accidents.yaml` — kein
-Code-Edit. Jahre mit `karte: false` (derzeit 2016) gehen nur in die Veröffentlichung. Kontextlayer analog: `uv run unfallkarte <hvs|laerm|obs|telraam> fetch|build`
+Code-Edit. Jahre mit `karte: false` (derzeit 2016) gehen nur in die Veröffentlichung.
+Nach `publish build` aus dem Repo-Wurzelverzeichnis `npm run og` laufen lassen und
+`public/og.png` mitcommitten — sonst nennt die Share-Vorschau weiter die alten Jahre. Kontextlayer analog: `uv run unfallkarte <hvs|laerm|obs|telraam> fetch|build`
 bzw. `movebis build` und `census build` (Zensus aus Archivkopien in `data/raw/census/`).
 
 System-Binaries (nicht über pip): `tippecanoe` und `tile-join`, `osmium-tool`; die b2-CLI

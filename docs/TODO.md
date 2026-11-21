@@ -114,8 +114,6 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 - [ ] **Punktfarbe „Beteiligung" zeigt den schwächsten Beteiligten nicht** — `styleConfig.js` prüft
       Rad, Pkw, Fuß, … der Reihe nach; ein Unfall Fußgänger + Pkw erscheint darum als Pkw. Reihenfolge
       nach Verletzlichkeit (Fuß, Rad, Krad, Pkw, Güter-Kfz, Sonstige) wäre ehrlicher.
-- [ ] **Favicon ersetzen** — aktuell `stationary-bike-gym-svgrepo-com.svg`
-      (Heimtrainer-Icon).
 - [ ] **A11y über die Klapp-Pfeile hinaus** — z. B. Kontrast-Audit, Screenreader-Test der
       Filterlisten (Tastatur-Bedienung der Klapp-Pfeile ist erledigt, siehe DONE.md).
 - [ ] Optional: `line-layer-opacity` / `fill-layer-opacity` (MapLibre 6) für die halbtransparenten

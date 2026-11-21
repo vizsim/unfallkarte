@@ -16,14 +16,18 @@
   <meta property="og:description"
     content="Interaktive Karte der Verkehrsunfälle 2017–2025 aus dem Unfallatlas — filterbar nach Schwere, Beteiligung, Unfalltyp und Jahr, mit OSM-Kontextlayern und Analyse-Szenarien." />
   <meta property="og:url" content="https://vizsim.de/unfallkarte/" />
-  <meta property="og:image" content="https://vizsim.de/unfallkarte/screenshot.png" />
-  <meta property="og:image:width" content="1280" />
-  <meta property="og:image:height" content="720" />
-  <meta property="og:image:alt" content="Kartenansicht mit Unfallpunkten und Filter-Legende" />
+  <!-- og.png erzeugt `npm run og` (tools/og/og-image.mjs) aus der veröffentlichten Unfalldatei. -->
+  <meta property="og:image" content="https://vizsim.de/unfallkarte/og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Logo der Unfallkarte, daneben Deutschland mit allen Unfällen aus dem Unfallatlas als graue Punkte" />
   <meta property="og:locale" content="de_DE" />
   <meta name="twitter:card" content="summary_large_image" />
-  <!-- <link rel="icon" href="data:,"> -->
-  <link rel="icon" href="stationary-bike-gym-svgrepo-com.svg" type="image/svg+xml">
+  <!-- Logo + Icons erzeugt `npm run logo` (tools/logo/). -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <!-- DNS+TLS früh aufbauen: Basemap (OpenFreeMap) und Datenbucket (B2) werden
        per fetch/CORS angesprochen -> crossorigin nötig, sonst greift die
        vorgewärmte Verbindung nicht. -->
@@ -58,6 +62,9 @@
 MAIN HEADER
 ======================= -->
     <div class="legend-header legend-title" data-toggle="legend-root">
+      <!-- logo-light: die Legende ist immer hell (logo.svg würde bei dunklem System dunkel).
+           alt="" — daneben steht „Unfallkarte" schon als Text. -->
+      <img class="legend-logo" src="/logo-light.svg" alt="" width="40" height="40" />
       <div class="grow">
         <div class="legend-heading">Unfallkarte</div>
         <!-- Der Umbruch ist NUR die Desktop-Form: im schmalen Bottom-Sheet blendet die

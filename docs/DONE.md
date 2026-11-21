@@ -318,6 +318,28 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
       Hinweis („Klick fixiert …"), der ohne Zeigegerät sinnlos ist.
       `tests/web/touch.spec.js` (3 Tests, echte Touch-Events); beide Zusicherungen per
       Gegenprobe verifiziert. Der Desktop-Test in `smoke.spec.js` bleibt unverändert grün.
+- [x] **Logo, Favicon und Share-Vorschau** (2026-11-21) — das Heimtrainer-Icon
+      (`stationary-bike-gym-svgrepo-com.svg`) hatte mit Unfällen nichts zu tun. Neu: ein
+      Kartenstapel — oben eine Karte mit Straßen und Unfallpunkten in den Schwere-Farben, darunter
+      Ebenen in Radinfrastruktur-Blau, Tempo-Grün und Lila (aus dem alten Favicon, für Weiß
+      abgedunkelt auf `#825be1`, 4,6:1). Straßen und Unfälle sind erfunden (kein Ort, kein
+      Quellenvermerk nötig); Wortmarke aus Inter Display (OFL) als Pfade.
+      `tools/logo/logo.py` erzeugt die SVGs, `tools/logo/icons.mjs` die PNGs im Chromium von
+      Playwright (statt `rsvg-convert`, das hier fehlt) — beides `npm run logo`. Im Legendenkopf
+      `logo-light.svg` (Legende ist immer hell; +1 Request, 1,0 KB gzip), im Report-Kopf
+      `logo.svg` statt des Tempo-30-Zeichens (schaltet mit dem Report auf dunkel), im README ein
+      `<picture>` mit eigener Dunkel-Datei (das GitHub-Theme muss nicht dem System folgen).
+      **Share-Vorschau** `public/og.png` (1200 × 630) erzeugt `npm run og` (`tools/og/og-image.mjs`)
+      aus der Veröffentlichung (`LATEST_URLS`, local-first, sonst per HTTP-Range von data.vizsim.de):
+      alle Kartenjahre (ohne `karte: false`), je Jahr normiert, einfarbig grau statt in den
+      Schwere-Farben der Übergabe (`#374151`, Dichte nur in der Deckkraft — die Farbe trägt allein
+      das Logo; fünf Stufen verglichen, Werte im Skript), Umriss aus `public/report/laender.json`,
+      Quellenvermerk im Bild (wird ohne die Seite weitergereicht).
+      Gemessen: 2.219.353 Unfälle 2017–2025, ~5,5 s, zwei Läufe byte-gleich. Nach jedem
+      neuen Unfalljahr neu erzeugen und mitcommitten (README, „Daten aufbauen"). Entwurf und
+      Skripte stammen aus einer Übergabe (ZIP) und wurden angepasst; die dortige Vorschau mit
+      Ersatzdaten ist nicht im Repo. `tests/web/branding.spec.js` (4 Tests): Icon-/Logo-Pfade
+      beider Seiten liegen im Build, `og.png` hat die Größe aus den og-Tags, Logo links vom Titel.
 
 ## Daten / Pipeline
 
@@ -433,7 +455,8 @@ Konzept: `KONZEPT_DATENEXPORT.md` (intern, nicht im Repo; Entwürfe und Messskri
 - [x] **Meta-Tags** — `<meta name="description">` + OpenGraph/Twitter-Cards ergänzt
       (erledigt 2026-07); `og:image` = `public/screenshot.png` (bis Vite `docs/`), absolute URLs auf
       `vizsim.de/unfallkarte/` (kanonisch; Crawler führen kein JS aus).
-      Beim Erneuern des Screenshots mitdenken.
+      Seit 2026-11-21 ist `og:image` = `public/og.png` (erzeugt, siehe „Logo, Favicon und
+      Share-Vorschau" unter Frontend / UX); `screenshot.png` zeigt nur noch das README.
 
 ## Deploy-Status klären
 

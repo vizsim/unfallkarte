@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Unfallkarte">
+<title>Unfallkarte</title>
+<path d="M128 174.5L240 118.5L235.5 116.2L128 170L20.5 116.2L16 118.5Z" fill="#174ed9"/>
+<path d="M240 128.5L235.5 126.2L128 180L20.5 126.2L16 128.5L128 184.5Z" fill="#31a354"/>
+<path d="M235.5 136.2L128 190L20.5 136.2L16 138.5L128 194.5L240 138.5Z" fill="#825be1"/>
+<path class="edge" d="M16 108.5L128 164.5L240 108.5L235.5 106.2L128 160L20.5 106.2Z" fill="#b9c0ca"/>
+<path class="sheet" d="M128 48L240 104L128 160L16 104Z" fill="#dde2e8"/>
+<path class="street" d="M183.8 94.5L182.4 93.9L161.9 87.5L163.3 86.5L183.8 92.9L185.8 93.7L199.8 100.5L215.5 91.7L217.2 92.6L201.5 101.4L223.8 112.1L222.1 112.9L199.9 102.3L184.9 110.7L184.6 111L183.9 111.2L177.1 115L175.1 114.3L182.5 110.2ZM198.2 101.4L186.1 95.6L185 108.8ZM145 132.8L132.5 140L148.5 149.7L146.8 150.6L130.9 140.9L111.8 151.9L110.1 151L129.3 140L104.9 125.2L106.4 124.2L130.9 139.1L143.2 132L171.8 116.1L173.9 116.8ZM101.8 123.3L76.4 107.8L75.4 108.2L52.3 122.2L50.6 121.3L73.6 107.4L74.9 106.8L59.6 97.7L28.9 110.4L27.2 109.6L58 96.7L45.5 89.2L47.2 88.4L59.9 96L77 88.5L79 89.2L61.4 96.9L76.6 106L98.9 95.6L101 96.3L78.2 106.9L103.3 122.3ZM113.2 87L95.9 79.4L78.2 72.9L79.9 72L97.4 78.5L114.7 86L134.1 74L134.1 75.9L115.8 87.3L104.3 94.4L102.2 93.8Z" fill="#ffffff" fill-opacity="0.8"/>
+<path class="street" d="M130.3 104L100.4 96.1L58.7 82.6L62.2 80.9L102.9 94.1L131.8 101.7L134.1 84.4L134.1 67.5L135.7 51.9L140.3 54.1L138.9 67.5L138.9 84.6L136.9 99.7L155.8 87.6L177.5 72.7L180.9 74.4L159.6 89L137.5 103.2L166.7 111.5L201.5 123.2L198.1 125L164.1 113.5L134.6 105.1L111.3 120.8L85.3 138.7L81.9 136.9L107.4 119.4Z" fill="#ffffff"/>
+<circle class="dot" cx="121.9" cy="111.7" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="146.6" cy="95.4" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="169.9" cy="79.9" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="152.5" cy="108.8" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="103.7" cy="95.6" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="78.6" cy="87.6" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="135.4" cy="92.2" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="137.5" cy="57.4" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="63.7" cy="114.4" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="198.5" cy="102.1" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="169.7" cy="89.2" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="184.4" cy="102.2" r="4.8" fill="#4daf4a" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="104.5" cy="123.5" r="4.8" fill="#377eb8" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="174.4" cy="115.5" r="4.8" fill="#377eb8" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="136.5" cy="75.4" r="4.8" fill="#377eb8" stroke="#ffffff" stroke-width="0.9"/>
+<circle class="dot" cx="133.9" cy="103.6" r="4.8" fill="#e41a1c" stroke="#ffffff" stroke-width="0.9"/>
+</svg>

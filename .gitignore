@@ -29,6 +29,9 @@ config.js
 !/tests/fixtures/**/*.json
 !/tests/fixtures/**/*.parquet
 
+# Wortmarke als Pfade — Quelle von tools/logo/logo.py (npm run logo)
+!/tools/logo/wordmark.json
+
 # Ignore virtual environment
 unfallkarte_env/
 accident_data/
