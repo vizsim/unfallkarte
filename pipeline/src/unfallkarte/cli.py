@@ -120,7 +120,7 @@ def accidents_cluster_modes(
 def accidents_mlt(
     dry_run: bool = typer.Option(False, "--dry-run", help="Kommando nur zeigen"),
 ) -> None:
-    """Wandelt das vorhandene accidents_single.pmtiles nach MLT um (ohne neu zu tilen)."""
+    """Wandelt das vorhandene raw/accidents/accidents_single.pmtiles nach MLT um (ohne Tilen)."""
     from unfallkarte import tiles
 
     out = tiles.convert_accident_tiles_to_mlt(dry_run=dry_run)

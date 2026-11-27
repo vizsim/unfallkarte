@@ -149,8 +149,9 @@ def convert_accident_tiles_to_mlt(*, dry_run: bool = False) -> Path | None:
     cfg = load_yaml(_CFG)["accidents_build"]
     if not cfg.get("single_mlt_output"):
         return None
-    out_dir = get_paths().out("accidents")
-    src, dst = out_dir / cfg["single_output"], out_dir / cfg["single_mlt_output"]
+    paths = get_paths()
+    src = paths.raw / "accidents" / cfg["single_output"]  # MVT-Zwischenstand, nicht im Deploy
+    dst = paths.out("accidents") / cfg["single_mlt_output"]
     return mvt_to_mlt(src, dst, dry_run=dry_run)
 
 
@@ -287,8 +288,9 @@ def build_accident_tiles(parquet: Path, *, dry_run: bool = False) -> dict[str, P
     """Voller Accident-Tiles-Build: grouped GeoJSON -> single + Cluster-PMTiles.
 
     Reproduziert accidents_single.pmtiles und combined_cluster.pmtiles, dazu die MLT-Variante
-    der Einzel-Unfälle, falls konfiguriert (die MVT-Datei bleibt als Eingabe und für noch
-    gecachte alte Seiten bestehen).
+    der Einzel-Unfälle, falls konfiguriert. Die MVT-Datei liest seit der MLT-Umstellung keine
+    Seite mehr: sie liegt als Eingabe der Umwandlung in raw/accidents/ (bleibt für
+    `accidents mlt` ohne neues Tilen, geht nicht ins Deploy).
     """
     cfg = load_yaml(_CFG)["accidents_build"]
     paths = get_paths()
@@ -298,7 +300,7 @@ def build_accident_tiles(parquet: Path, *, dry_run: bool = False) -> dict[str, P
     grouped = write_grouped_geojson(parquet, raw / cfg["grouped_geojson"])
 
     single = tippecanoe(
-        "accidents_single", grouped, out_dir / cfg["single_output"], dry_run=dry_run
+        "accidents_single", grouped, raw / cfg["single_output"], dry_run=dry_run
     )
 
     tmp_parts: list[Path] = []

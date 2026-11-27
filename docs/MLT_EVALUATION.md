@@ -305,13 +305,16 @@ ausgeblieben — live wäre nichts passiert, aber `main` hinge fest.
 
 Die Schritte 1b, 2 und 3 aus der Planung sind erledigt (siehe oben). Offen:
 
-1. **MVT-Zwischenstand aus dem Deploy nehmen:** tippecanoe schreibt `accidents_single.pmtiles`
-   weiter nach `data/accidents/`, `deploy` lädt es also jedes Mal mit hoch. Nach einem
-   Deploy-Zyklus (gecachte alte Seiten) den Zwischenstand nach `raw/` legen und die alte Datei
-   auf B2 **von Hand** löschen — `b2 sync` löscht nichts von selbst.
+1. ~~**MVT-Zwischenstand aus dem Deploy nehmen**~~ — erledigt 2026-11-27: liegt in
+   `data/raw/accidents/`, `deploy` schließt `raw/` aus. Die alte Datei auf B2 bleibt bis zum
+   manby-Umstieg liegen (von Hand löschen, `b2 sync` löscht nichts).
 2. **Stärkerer Encoder** (Java-Referenz bzw. Rust aus `maplibre-tile-spec`: RLE, Wörterbuch,
    FastPFOR) — nur das Pack-Werkzeug tauschen. Schätzung: 30–37 % statt 25–28 %. Achtung
-   int64 → BigInt; die Prüfung im Werkzeug fängt das.
+   int64 → BigInt; die Prüfung im Werkzeug fängt das. **Kandidat seit 2026-11-27: manby**
+   (Rust-Nachbau von tippecanoe, MLT über mlt-core): Stichprobe Berlin z11–13 mit dem Profil
+   `accidents_single` — 427 Kacheln, 398.934 Features, 0 Abweichungen gegenüber tippecanoe 2.78
+   (MVT und MLT, MLT mit dem Browser-Decoder, alle Attribute `number`), gzip -6 aller Kacheln
+   −41 %, 5,6 → 1,8 s. Plan in TODO.md („MLT-Nacharbeiten / manby").
 3. **Cluster-Datei** (`combined_cluster.pmtiles`) genauso umstellen — kleiner (7 MB), Gewinn
    entsprechend geringer.
 4. Optional: **Upstream-Issue bei freestiler** (INT_32-Spalten, gzip-Stufe, Puffer-Option).

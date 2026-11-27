@@ -18,6 +18,8 @@ def test_sync_cmd_filters_and_dryrun() -> None:
     # nur pmtiles + manifest werden inkludiert
     assert r".*\.pmtiles$" in cmd
     assert r".*manifest\.json$" in cmd
+    # raw/ (Zwischenstände, auch PMTiles) bleibt lokal
+    assert cmd[cmd.index("--exclude-dir-regex") + 1] == "raw$"
     assert "--dry-run" in cmd
     assert cmd[-1] == "b2://unfallkarte-data-v2"
 

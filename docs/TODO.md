@@ -75,7 +75,7 @@ Live seit 2026-11-07 **nur der Datenteil** (Stand: DONE.md): Kreuzung und Einric
 1–5 + Datengrundlage, Druck; Einstieg über das Akkordeon „Analyse", Rechtsklick und Popup-Link. Der
 Rechtsteil (Weg A/B/C, Maßnahmen, Zuständigkeit, Landesregeln, Brief) ist gebaut und getestet, aber
 hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
-`docs/intern/anaylse_report/`.
+`docs/intern/analyse_report/`.
 
 - [ ] **R0 — Juristische Durchsicht** von Regelwerk 0.1.0 und Textbausteinen (RDG § 6 Abs. 2);
       danach `rules/params.js` + Changelog versionieren. Amtliche Wortlaute (§ 45 Nr. 4/6/10,
@@ -122,11 +122,16 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 
 ## Daten / Pipeline
 
-- [ ] **MLT-Nacharbeiten** (siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md), „Nächste
-      Schritte"): MVT-Zwischenstand nach einem Deploy-Zyklus nach `raw/` + alte Datei auf B2
-      von Hand löschen (`b2 sync` löscht nicht) — der Deploy-Zyklus ist längst um,
-      `accidents_single.pmtiles` liegt aber noch in `data/accidents/`; stärkerer Encoder
-      (Java/Rust) als Werkzeug-Tausch; Cluster-Datei; optional Upstream-Issue bei freestiler.
+- [ ] **MLT-Nacharbeiten / manby** (siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md), „Nächste
+      Schritte"): stärkerer Encoder — Kandidat **manby** (Rust-Nachbau von tippecanoe mit
+      MLT-Ausgabe über mlt-core, PyPI). Stichprobe Berlin 2026-11-27: 0 abweichende Kacheln
+      gegenüber tippecanoe 2.78 (MVT wie MLT, kein BigInt), −41 % gzip statt −25 %, 3,5× schneller.
+      Stufen: (1) tippecanoe → manby mit MVT für alle Profile, Kachel für Kachel gegen den alten
+      Stand; (2) Unfälle direkt als MLT (Konverter entfällt); (3) Cluster + große Ebenen als MLT
+      (je Ebene neuer Dateiname + `encoding`); danach neue Daten rechnen. Die alte MVT-Datei
+      `accidents/accidents_single.pmtiles` auf B2 erst danach von Hand löschen (`b2 sync` löscht
+      nicht; liest niemand mehr, auch kein anderes Projekt — kostet aber auch nichts).
+      Optional: Upstream-Issue bei freestiler.
 - [ ] **Sc6-Tiles ohne Namen** — `scenario6-polys` tragen nur `oid` +
       `total_tempo50_highway_length_m`, kein `name`/`amenity`. Deshalb sahen überlappende
       Buffer (Schulgelände + Kita-Node) im Popup identisch aus; Popup zeigt jetzt Länge +

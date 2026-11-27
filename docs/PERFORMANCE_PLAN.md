@@ -85,8 +85,8 @@ Gegenprobe, dass nur Attribute fehlen und keine Daten: Berlin z12 trägt vorher 
 - **Größte Unfall-Kacheln (alt):** Berlin z12 311 KB, Hamburg 270 KB, Köln 137 KB.
 - **404-Probe in Produktion:** `./data/manifest.json` kostete 230 ms **plus 9.379 Bytes**
   Fehlerseite bei jedem Laden. Seit `77ec4c9` liegt sie nicht mehr auf dem kritischen Pfad.
-- **`vendor/chart.umd.min.js`** (208 KB) lädt wirklich lazy (Script-Injektion beim Klick,
-  `uspeedChart.js:14`) — kein Handlungsbedarf.
+- **`vendor/chart.umd.min.js`** (208 KB) lud lazy (Script-Injektion beim Klick) — seit `404b62b`
+  ganz weg: der uspeed-Tagesverlauf ist ein schlichtes SVG im Popup.
 
 ---
 

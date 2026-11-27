@@ -343,6 +343,14 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **MVT-Zwischenstand aus dem Deploy** (2026-11-27) — tippecanoe schrieb
+      `accidents_single.pmtiles` (MVT, 92 MB) nach `data/accidents/`, `deploy` lud es also bei jedem
+      Lauf mit, obwohl seit der MLT-Umstellung keine Seite es mehr liest (Karte und Report lesen die
+      MLT-Datei, `routing_bulk` auch). Jetzt in `data/raw/accidents/` als Eingabe von
+      `accidents mlt`. `deploy` schließt `raw/` per `--exclude-dir-regex raw$` aus — in b2 schlägt
+      ein ausgeschlossener Ordner jedes `--include-regex`; ohne das hätte `b2 sync` die MVT unter
+      `raw/accidents/` wieder hochgeladen (per `--dry-run` gegengeprüft, mit Ausschluss: nichts).
+
 - [x] **OSM-Auffrischung + `source:maxspeed`** (2026-11-06) — Geofabrik-Snapshot 2026-07-10 →
       2026-11-04, alle 7 OSM-Layer und die Szenarien neu (`osm fetch --force`, `osm build all`,
       `scenario run-all`; zusammen 44 min: Fetch 3, OSM 16, Szenarien 25). Nur Tempo zu erneuern

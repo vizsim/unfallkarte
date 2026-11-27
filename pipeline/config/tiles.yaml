@@ -246,7 +246,7 @@ profiles:
     force_feature_limit: true
 accidents_build:
   grouped_geojson: "accidents_grouped.geojson.gz"   # Zwischenstand in data/raw/accidents/
-  single_output: "accidents_single.pmtiles"
+  single_output: "accidents_single.pmtiles"          # MVT, nur Eingabe der MLT-Umwandlung: data/raw/accidents/
   # MLT-Variante der Einzel-Unfälle (docs/MLT_EVALUATION.md): tippecanoe baut weiter MVT, danach
   # wandelt tools/mlt/mvt-to-mlt.mjs Kachel für Kachel um. EIGENER Dateiname statt Ersetzen —
   # eine noch gecachte alte Seite läse MLT-Kacheln sonst als MVT. Frontend-Vertrag: derselbe

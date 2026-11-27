@@ -14,11 +14,15 @@ from unfallkarte.config import get_paths, get_settings
 
 # Nur diese Dateien hochladen; Zwischenstände (PBF/CSV/fgb/gpkg) bleiben lokal.
 _INCLUDE = [r".*\.pmtiles$", r".*manifest\.json$"]
+# raw/ bleibt ganz lokal, auch seine PMTiles (z. B. die MVT-Eingabe der MLT-Umwandlung).
+# Ein ausgeschlossener Ordner schlägt in b2 jedes --include-regex.
+_EXCLUDE_DIR = r"raw$"
 
 
 def _sync_cmd(bucket: str, *, dry_run: bool) -> list[str]:
     data = get_paths().data
-    cmd = ["b2", "sync", "--no-progress", "--exclude-regex", ".*"]
+    cmd = ["b2", "sync", "--no-progress", "--exclude-dir-regex", _EXCLUDE_DIR,
+           "--exclude-regex", ".*"]
     for inc in _INCLUDE:
         cmd += ["--include-regex", inc]
     if dry_run:
