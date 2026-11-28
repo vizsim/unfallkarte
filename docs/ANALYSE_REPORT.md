@@ -1,6 +1,6 @@
 # Analyse-Report (`report.html`)
 
-Stand: 2026-11-07 · Regelwerk und Textbausteine 0.1.0 · Status: **experimentell; live nur der
+Stand: 2026-11-28 · Regelwerk und Textbausteine 0.1.0 · Status: **experimentell; live nur der
 Datenteil, der Rechtsteil ist juristisch ungeprüft und abgeschaltet**
 
 Der Analyse-Report beantwortet für eine gewählte Stelle: Was sagen die Daten der Unfallkarte
@@ -34,8 +34,10 @@ Gewählt wird **in der Karte** (`js/analysis/`, experimentell); alle Wege setzen
 Auswahl, zeigen sie als Kreis bzw. Umfeld und eine Vorschau im Akkordeon, „Report öffnen" führt
 hierher:
 
-- **Akkordeon „Analyse"** in der Legende zwischen Unfällen und Szenarien: Kreuzung (Klick rastet am nächsten Knoten ein)
-  oder Einrichtung (Schule, Kita, Spielplatz, Gesundheit/Pflege; der Chip blendet sie ein).
+- **Akkordeon „Analyse"** in der Legende zwischen Unfällen und Szenarien: Kreuzung (Klick rastet am nächsten Knoten ein),
+  Einrichtung (Schule, Kita, Spielplatz, Gesundheit/Pflege; der Chip blendet sie ein) oder
+  Gebiet (zeichnen mit Terra Draw; gibt es schon ein Gebiet aus Export oder Link, gilt es —
+  „bearbeiten · neu zeichnen" daneben; „Auswahl löschen" nimmt es aus der Karte).
 - **Kontextmenü:** Rechtsklick, am Handy langes Drücken (MapLibre meldet beides als
   `contextmenu`).
 - **Popup:** im fixierten Popup von Schulen/Kitas, Gesundheit, Spielplätzen, Unfällen und den
@@ -50,12 +52,40 @@ lassen sich Radius, Jahre und Straße ändern (mit Rechtsteil auch das Land).
   report.html?rv=1&sel=<art>:<daten>[&r=<m>][&jahr=<jj-jj>][&land=<xx>][&rw=<version>][&map=<z/lat/lng>]
   sel=k:<lat>,<lng>                 Kreuzung/Stelle, r 15–100 m (Standard 25)
   sel=e:<way|node|relation>/<id>@<lat>,<lng>   Einrichtung, Umfeld 50–300 m (Standard 150)
-  sel=s:… / g:… / ags:…             reserviert (Straßenzug, Gebiet, Gemeinde – Stufe 2/3)
+  sel=g:<Polyline>                  Gebiet: Außenring als Encoded Polyline (wie sel=g: im Karten-Permalink)
+  sel=s:… / ags:…                   reserviert (Straßenzug, Gemeinde)
   ```
 
   `jahr` steht immer im Link (anders als beim Karten-Permalink): ein Link an eine Behörde soll
   auch nach dem nächsten Datenjahr dieselben Zahlen zeigen. Eigene Eingaben (Rolle,
   Beobachtung, Name) stehen nie im Link und werden nirgends gespeichert.
+
+## Gebiet (`sel=g:`)
+
+Eigener Weg, weil Kacheln große Flächen nicht tragen (36-Kachel-Grenze des Readers ≈ 15 × 15 km)
+und das Modell der Stelle (`model.js`) durch und durch punktbezogen ist:
+
+- **Unfälle aus der veröffentlichten GeoParquet-Datei** (data.vizsim.de/unfallorte, local-first
+  `./data/publish/unfallorte/`), über `accidentExport.js` wie der Export: Footer-Statistik →
+  nur die Row Groups im Rechteck (HTTP-Range) → Punkt-in-Polygon. Gelesen werden nur die
+  Report-Spalten (`REPORT_COLUMNS` in `areaModel.js`, ohne `unfall_id` und Schlüssel ≈ 70 %);
+  hyparquet, fzstd und das Modell laden erst mit dem ersten Gebiet (eigener Chunk). Größer als
+  15 MB erst auf Nachfrage („x MB laden"), über 60 MB gar nicht (Grenzen wie der Export).
+- `areaModel.js` (rein): Zählungen im Zeitfenster (Schwere, Beteiligung, Typ, Art, Stunde,
+  Wochentag, Monat, Licht, Straßenzustand — die letzten beiden gibt es nur in der Datei),
+  Abdeckungshinweise aus `latest.json` (`abdeckung` je Land statt der Heuristik).
+- **Stellen mit den meisten Unfällen**: Kreise mit dem Radius des Kreuzungs-Reports (25 m) um
+  Unfallorte im Gebiet, ohne Überlappung (Mittelpunkte ≥ 50 m auseinander), ab 3 Unfällen, Top
+  10. Gezählt wie dort — auch Unfälle knapp außerhalb des Gebiets (die Datei wird mit 40 m Rand
+  gelesen), in einer Projektion um die Stelle. „Kreuzung analysieren →" zeigt so dieselbe Zahl
+  (Unit-Test gegen `buildModel`). Eine Rangliste, kein Befund im Sinne der M Uko.
+- `render/areaViews.js` + `render/areaMap.js` (rein): Kopf mit SVG-Karte (Umriss, Punkte nach
+  Schwere, ab 3.000 Unfällen ein Raster, Stellen nummeriert), 1 Auf einen Blick, 2 Unfalllage,
+  3 Stellen, 4 Datengrundlage mit Download (GeoJSON/CSV der Unfälle im Gebiet und Zeitfenster,
+  dafür ein zweites Lesen mit allen Spalten), Druck. **Kein Rechtsteil**, auch nicht mit
+  `VITE_REPORT_LEGAL` — Wege A–C und der Brief gehören zu einer Stelle; kein Photon-Aufruf.
+- Vorschau in der Karte aus den Unfall-Kacheln (`areaPreview` in `analysisData.js`), solange
+  das Gebiet in 36 Kacheln auf z13 passt; größer: „die Zahlen stehen im Report".
 
 ## Aufbau
 
@@ -70,7 +100,9 @@ lassen sich Radius, Jahre und Straße ändern (mit Rechtsteil auch das Land).
 | `roads.js`, `facilities.js`, `model.js` | Straßen (Tempo, Ketten, Knoten), Einrichtungen (Nr. 6), Datenmodell | ja |
 | `rules/` | `params` (Landesprofile), `uko`, `wegA`, `wegB`, `wegC`, `synthesis` | ja |
 | `texts.js`, `addressee.js`, `place.js` | Briefbausteine, Zuständigkeit je Land, Land/Stadt | ja* |
-| `render/` | Ansichten, SVG-Karte, Diagramme | ja |
+| `render/` | Ansichten, SVG-Karte, Diagramme (Gebiet: `areaViews.js`, `areaMap.js`) | ja |
+| `areaModel.js` | Datenmodell für Gebiete (Zeilen der Unfalldatei → Zählungen, Stellen) | ja |
+| `../selection/areaGeometry.js`, `../utils/linkCodec.js` | Punkt-in-Polygon, Fläche; Polyline/Jahre (geteilt mit dem Permalink) | ja |
 
 \* `place.js`: `landAt`/`placeFrom` rein, dazu der Photon-Aufruf.
 
@@ -133,7 +165,8 @@ Keine Sachschäden im Unfallatlas · OSM ist nicht die Beschilderung vor Ort · 
 fehlen noch: Fahrstreifen, Eingänge, Vorfahrtstraße, `amenity=childcare`, `crossing_ref`,
 Ampelknoten (`highway=traffic_signals`, nur Ampel-Querungen) · Lärm nur an kartierten
 Hauptverkehrsstraßen · kein Gemeindeschlüssel (AGS) in den Zensus-Kacheln · Radinfrastruktur
-(TILDA) noch nicht im Report · Straßenzug und Gebiet noch nicht wählbar.
+(TILDA) noch nicht im Report · Straßenzug noch nicht wählbar · der Gebiets-Report wertet nur
+Unfälle aus (keine Straßen, Einrichtungen, Lärm).
 
 ## Tests
 
@@ -145,8 +178,12 @@ Hauptverkehrsstraßen · kein Gemeindeschlüssel (AGS) in den Zensus-Kacheln · 
   M-Uko-Kriterien, Radius im Report, kaputter Link. Unabhängig von `data/` und B2. Die Tests
   „Rechtsteil: …" (Weg A, Nutzerangabe, Brief, Hamburger Regeln, Zuständigkeit) laufen nur mit
   `VITE_REPORT_LEGAL=1 npx playwright test report-fixture`, die übrigen dann nicht.
+- `tests/unit/report-area.test.js`: Gebietsmodell (Loch, Exklave, Zeitfenster, Abdeckung,
+  Stellen deterministisch und = Kreuzungs-Report), Ansichten ohne Rechtsteil, Raster ab 3.000.
+- `tests/web/report-area.spec.js`: Gebiets-Report mit der Export-Fixture — Zahlen gegen
+  Punkt-in-Polygon über dieselbe Datei (in Node), nur Range-Anfragen, Jahre, Download, Druck.
 - `tests/web/analysis.spec.js`: die Auswahl in der Karte (Akkordeon, Esc, Rechtsklick,
-  Einrichtung, Popup-Link) gegen echte Daten.
+  Einrichtung, Popup-Link, Gebiet zeichnen/übernehmen/löschen) gegen echte Daten.
 - `tests/web/report.spec.js`: echte Daten (CI: B2) — eine Kreuzung in Berlin, der
   **Feldvertrag** (jedes Feld, das der Report liest, steht in den Archiven) und der
   Popup-Einstieg.

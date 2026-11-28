@@ -98,7 +98,9 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 - [ ] **R13 — `geo.make_osm_oid`:** Relations-Multipolygone ergeben `node/<Relations-ID>` →
       `relation/…` (Sc6-OSM-Link, Report-Einstieg aus Sc2/6/8 findet die Einrichtung sonst nicht).
 - [ ] **R14 — Sc9 an `report/uko_rules.json`** anbinden (Kriterien je Land wie im Report).
-- [ ] **R15 — Straßenzug und Gebiet** (`sel=s:`/`g:`), Radinfrastruktur (TILDA) im Report.
+- [ ] **R15 — Straßenzug** (`sel=s:`), Radinfrastruktur (TILDA) im Report. Gebiet (`sel=g:`) ist
+      gebaut (temp/analyse-gebiet); offen dort: Gemeinde (`sel=ags:`, BKG VG25 + VG250-EW),
+      Kontext aus Kacheln für kleine Gebiete, Vergleich Land/Bund, Kreise und Stadtbezirke.
 - [ ] **R16 — Ladezeit des Reports messen** (Pages-ähnlicher Server, `tools/perf/`): Range-Anfragen
       je Report (~16 Archive), ggf. Leseradien/Zoom je Archiv nachschärfen. Kartenstart ist
       gemessen (DONE.md: +0,04–0,06 s Mobilfunk). Option: Akkordeon erst beim ersten Gebrauch laden
@@ -185,8 +187,8 @@ Messskripte in `docs/intern/entwuerfe_datenexport.zip`).
       nach 30 Tagen löschen; der Bucket hat bisher keine Regeln — `b2 bucket update
       --lifecycle-rule` setzt trotzdem immer ALLE neu). Optional B2 „Caps & Alerts“
       (Tageslimits gegen Massen-Downloads).
-- [ ] Später: Auswertung im Gebiet (Report) auf derselben Auswahl; Kreis um eine Kreuzung
-      (`sel=k:…`, Terra Draw hat den Modus schon).
+- [ ] Später: Kreis um eine Kreuzung (`sel=k:…`, Terra Draw hat den Modus schon). (Auswertung im
+      Gebiet auf derselben Auswahl: Analyse-Report `sel=g:`, siehe R15.)
 - [ ] Quellenvermerk: vorgegebenen Wortlaut des Bereitstellers prüfen (Konzept § 7.3).
 
 ## Aufräumen

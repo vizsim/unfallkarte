@@ -149,3 +149,50 @@ test("Popup-Link „Analysieren →“ öffnet das Akkordeon statt eines neuen T
   expect(opened, "Klick hat einen neuen Tab geöffnet").toHaveLength(0);
   expectNoErrors(errors);
 });
+
+// Viereck um die Kartenmitte (wie area.spec.js): 300 px Kante, weit über Terra Draws Schließ-Abstand.
+const SQUARE = [[550, 300], [850, 300], [850, 600], [550, 600]];
+
+test("Gebiet: zeichnen, Vorschau aus den Kacheln, Report-Link sel=g: wie der Permalink, löschen", async ({ page }) => {
+  const errors = await openMap(page);
+  await jumpTo(page, KOTTBUSSER_TOR, 15);
+  const s = section(page);
+  await openSection(page);
+  await s.locator(".legend-chip", { hasText: "Gebiet" }).click();
+  await expect(page.locator(".draw-bar")).toBeVisible();
+  for (const [x, y] of SQUARE) await page.mouse.click(x, y);
+  await page.mouse.click(...SQUARE[0]);
+  await expect(page.locator(".draw-bar")).toBeHidden();
+  expect(await popups(page).count(), "Popup beim Zeichnen").toBe(0);
+
+  await ready(page);
+  const a = await snapshot(page);
+  expect(a.sel.kind).toBe("g");
+  expect(a.n, "am Kottbusser Tor gibt es Unfälle").toBeGreaterThan(0);
+  expect(a.href).toMatch(/\/report\.html\?rv=1&sel=g:[^&]+&jahr=\d\d-\d\d$/);
+  await expect(s.locator(".analysis-title")).toHaveText(/^Gebiet · [\d,]+ km²$/);
+  await expect(s.locator(".analysis-radius")).toBeHidden();
+  await expect(s.locator(".analysis-area-actions")).toBeVisible();
+  await expect(s.locator(".analysis-stats .analysis-stat")).toHaveCount(3);
+  // EIN Gebiet für Analyse und Export: dasselbe Polygon, dieselbe Zeichenkette im Permalink.
+  expect(a.sel.geometry).toEqual(await page.evaluate(() => window.__app.getArea()));
+  await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe(new URL(a.href).searchParams.get("sel"));
+
+  // Chip erneut: das vorhandene Gebiet gilt, ohne neu zu zeichnen.
+  await s.locator(".legend-chip", { hasText: "Gebiet" }).click();
+  await expect(page.locator(".draw-bar")).toBeHidden();
+  await expect(s.locator(".analysis-hint")).toContainText("dasselbe wie beim Export");
+  // „neu zeichnen" und Esc: das alte Gebiet bleibt.
+  await s.locator('[data-area="redraw"]').click();
+  await expect(page.locator(".draw-bar")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".draw-bar")).toBeHidden();
+  expect((await snapshot(page)).sel.geometry).toEqual(a.sel.geometry);
+
+  // Löschen nimmt das Gebiet aus der Karte (auch aus dem Permalink).
+  await s.locator(".analysis-clear").click();
+  expect((await snapshot(page)).sel).toBeNull();
+  expect(await page.evaluate(() => window.__app.getArea())).toBeNull();
+  await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBeNull();
+  expectNoErrors(errors);
+});

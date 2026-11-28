@@ -1487,6 +1487,8 @@ body {
 .analysis-radius { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--ui-text-muted); }
 .analysis-radius input { flex: 1; min-width: 0; accent-color: var(--ui-accent); }
 .analysis-r-value { min-width: 46px; text-align: right; color: var(--ui-text-strong); }
+.analysis-radius[hidden], .analysis-area-actions[hidden] { display: none; }
+.analysis-area-actions { margin: -2px 0 6px; color: var(--ui-text-muted); font-size: 12px; }
 /* Mit Auswahl tritt die Einleitung zurück; der Experimentell-Hinweis bleibt stehen. */
 .analysis-panel.has-selection .analysis-intro { display: none; }
 .analysis-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 6px; }

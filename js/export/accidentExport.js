@@ -9,6 +9,7 @@
 
 import { asyncBufferFromUrl, cachedAsyncBuffer, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { decompress } from "fzstd";
+import { bboxOf, containsFn } from "../selection/areaGeometry.js";
 
 /** latest.json: lokal (pipeline/data/publish/, nur auf dem Entwicklungsrechner) oder online. */
 export const LATEST_URLS = {
@@ -65,51 +66,16 @@ export async function openDataset(latestUrl, { fetchImpl = fetch } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------
-// Geometrie (GeoJSON Polygon/MultiPolygon in Länge/Breite)
+// Geometrie: in areaGeometry.js (rein, ohne hyparquet — der Report und die Vorschau in der
+// Karte nutzen sie auch). Hier weitergereicht, damit der Export eine Quelle hat.
 
-const polygonsOf = (geometry) =>
-  geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-
-export function bboxOf(geometry) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const poly of polygonsOf(geometry)) {
-    for (const [x, y] of poly[0]) {
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
-    }
-  }
-  return [x0, y0, x1, y1];
-}
-
-/** Rechteck [x0, y0, x1, y1] als GeoJSON-Polygon (Kartenausschnitt). */
-export function bboxPolygon([x0, y0, x1, y1]) {
-  return { type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] };
-}
-
-function inRing(x, y, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-/** Punkt in Polygon/MultiPolygon (Löcher werden abgezogen). */
-export function pointInGeometry(x, y, geometry) {
-  return polygonsOf(geometry).some(
-    ([outer, ...holes]) => inRing(x, y, outer) && !holes.some((h) => inRing(x, y, h)),
-  );
-}
+export { bboxOf, bboxPolygon, pointInGeometry } from "../selection/areaGeometry.js";
 
 // ---------------------------------------------------------------------------------------
 // Planen, Lesen, Filtern
 
 /** Obergrenze aus den Footer-Statistiken: welche Row Groups berührt das Rechteck? */
-export function estimate(ds, [x0, y0, x1, y1]) {
+export function estimate(ds, [x0, y0, x1, y1], columns = ds.columns) {
   let rows = 0, bytes = 0, groups = 0;
   for (const rg of ds.metadata.row_groups) {
     const st = Object.fromEntries(rg.columns.map((c) => [c.meta_data.path_in_schema[0], c.meta_data]));
@@ -118,23 +84,28 @@ export function estimate(ds, [x0, y0, x1, y1]) {
     if (lon.max_value < x0 || lon.min_value > x1 || lat.max_value < y0 || lat.min_value > y1) continue;
     groups += 1;
     rows += Number(rg.num_rows);
-    for (const name of ds.columns) bytes += Number(st[name].total_compressed_size);
+    for (const name of columns) bytes += Number(st[name].total_compressed_size);
   }
   return { groups, rows, bytes };
 }
 
-/** Alle Unfälle im Gebiet: Rechteck-Filter in hyparquet, dann genau ins Polygon schneiden. */
-export async function readArea(ds, geometry) {
-  const [x0, y0, x1, y1] = bboxOf(geometry);
-  const rows = await parquetReadObjects({
+/** Alle Unfälle im Rechteck [x0, y0, x1, y1]; `columns` = Auswahl der Spalten (Report). */
+export async function readBox(ds, [x0, y0, x1, y1], { columns = ds.columns } = {}) {
+  const wanted = columns.includes("XGCSWGS84") ? columns : [...columns, "XGCSWGS84", "YGCSWGS84"];
+  return parquetReadObjects({
     file: ds.file,
     metadata: ds.metadata,
-    columns: ds.columns,
+    columns: wanted,
     compressors,
     // Operator-Form ist Pflicht: die Kurzform {spalte: wert} überspringt KEINE Row Groups.
     filter: { XGCSWGS84: { $gte: x0, $lte: x1 }, YGCSWGS84: { $gte: y0, $lte: y1 } },
   });
-  return rows.filter((r) => pointInGeometry(r.XGCSWGS84, r.YGCSWGS84, geometry));
+}
+
+/** Alle Unfälle im Gebiet: Rechteck-Filter in hyparquet, dann genau ins Polygon schneiden. */
+export async function readArea(ds, geometry, opts) {
+  const inside = containsFn(geometry);
+  return (await readBox(ds, bboxOf(geometry), opts)).filter((r) => inside(r.XGCSWGS84, r.YGCSWGS84));
 }
 
 /**

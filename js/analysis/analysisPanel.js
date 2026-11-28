@@ -5,16 +5,19 @@
 //   3. der Link „Analysieren →" im fixierten Popup (Unfälle, Einrichtungen, Szenarien).
 // Die Auswahl erscheint in der Karte wie das gezeichnete Gebiet (Kreis bzw. Umfeld), das
 // Akkordeon zeigt eine Vorschau und „Report öffnen" (report.html im neuen Tab).
+// „Gebiet" ist DAS gezeichnete Gebiet (js/selection/areaSelection.js) — dasselbe wie beim Export:
+// einmal zeichnen, beides nutzen. Angezeigt wird es von areaSelection, nicht hier.
 //
 // Im Hauptbündel liegt nur die Bedienung. Einrasten und Vorschau lesen PMTiles und laden erst
 // bei der ersten Auswahl (analysisData.js, eigener Chunk). Solange in der Karte gewählt wird,
 // gilt der Zeichen-Zustand (drawingState.js): Popups und Mapillary-Klick halten still.
 
-import { RADIUS, formatReportLink, parseReportLink } from "../report/reportLink.js";
+import { AREA_KINDS, RADIUS, formatReportLink, parseReportLink } from "../report/reportLink.js";
 import { facilitySel } from "../report/entry.js";
 import { circleRing, localProjection } from "../report/geometry.js";
 import { isDrawing, setDrawing } from "../map/drawingState.js";
-import { AREA_COLOR } from "../selection/areaSelection.js";
+import { AREA_COLOR, getArea, onAreaChange, setArea } from "../selection/areaSelection.js";
+import { areaKm2, bboxOf } from "../selection/areaGeometry.js";
 import { setLegendCollapsed } from "../ui/legendHandlers.js";
 import { MOBILE_QUERY } from "../ui/mobileLayout.js";
 
@@ -25,6 +28,7 @@ const FACILITY_LAYERS = ["schools-polygons", "schools-points", "health-polygons"
 const NEAR_ZOOM = 16;   // nach der Auswahl mindestens so nah: 25 m sind darunter kaum zu sehen
 
 const HINT_START = "Wähle oben, was du untersuchen willst, und klick dann in die Karte.";
+const HINT_AREA = "Zeichne das Gebiet in die Karte: Klick setzt Punkte, Klick auf den ersten Punkt schließt.";
 const HINT_PICK = {
   k: "Klick in die Karte setzt die Kreuzung – sie rastet am nächsten Knoten ein.",
   e: "Klick auf eine Schule, Kita, einen Spielplatz oder eine Gesundheits- bzw. Pflegeeinrichtung.",
@@ -45,7 +49,7 @@ let run = 0;            // verwirft Ergebnisse überholter Läufe
 let radiusTimer = null;
 
 const state = {
-  sel: null,            // { kind: "k"|"e", lat, lng, oid? }
+  sel: null,            // { kind: "k"|"e", lat, lng, oid? } oder { kind: "g", geometry }
   note: null,           // „Eingerastet auf …"
   message: null,        // Hinweis statt Ergebnis (nichts gefunden, Ladefehler)
   busy: false,
@@ -72,7 +76,8 @@ function dataYears() {
 }
 const lastThree = (ys) => (ys.length ? { from: Math.max(ys[0], ys.at(-1) - 2), to: ys.at(-1) } : null);
 
-const radius = () => (state.sel ? state.r[state.sel.kind] : null);
+const radius = () => (state.sel && !isArea() ? state.r[state.sel.kind] : null);
+const isArea = (sel = state.sel) => AREA_KINDS.includes(sel?.kind);
 
 /** Absoluter Report-Link (report.html, Vertrag rv=1) für die aktuelle Auswahl. */
 function reportHref() {
@@ -88,6 +93,7 @@ export const analysisSnapshot = () => ({
   busy: state.busy,
   ready: !!state.preview && !state.busy,
   n: state.preview?.n ?? null,
+  tooLarge: state.preview?.tooLarge ?? false,
   href: reportHref(),
 });
 
@@ -99,6 +105,8 @@ export function setupAnalysis(mapInstance) {
   ui = bindPanel();
   if (!ui) return;
   map.on("contextmenu", onContextMenu);
+  // Das Gebiet ändert sich auch von außen (Export-Dialog: bearbeiten, löschen).
+  onAreaChange(onAreaChanged);
   // Popup-Link „Analysieren →": normaler Klick öffnet das Akkordeon; Mittelklick und
   // Strg/⌘-Klick öffnen wie jeder Link direkt den Report.
   document.addEventListener("click", onPopupLink);
@@ -125,6 +133,8 @@ function bindPanel() {
     open: el(".analysis-open"),
     copy: el(".analysis-copy"),
     clear: el(".analysis-clear"),
+    radiusBox: el(".analysis-radius"),
+    areaActions: el(".analysis-area-actions"),
   };
   // Die ganze Titelzeile klappt (sonst nur der Pfeil) — so findet man die Sektion leichter.
   el(".legend-section-title").addEventListener("click", (e) => {
@@ -141,6 +151,8 @@ function bindPanel() {
     radiusTimer = setTimeout(refreshPreview, 300);
   });
   refs.clear.addEventListener("click", clear);
+  refs.areaActions.querySelector('[data-area="edit"]').addEventListener("click", () => drawAndSelect(getArea()));
+  refs.areaActions.querySelector('[data-area="redraw"]').addEventListener("click", () => drawAndSelect(null));
   // Den Link zum Teilen kopieren statt ihn auszuschreiben (eine lange URL sprengt das Panel).
   refs.copy.addEventListener("click", async () => {
     const href = reportHref();
@@ -183,13 +195,54 @@ export function select(sel, { note = null } = {}) {
 
 function clear() {
   ++run;
+  const wasArea = state.sel?.kind === "g";
   state.sel = null;
   state.note = null;
   state.message = null;
   state.preview = null;
   state.busy = false;
   checkChip(null);
+  // Das Gebiet IST die Auswahl: löschen nimmt es aus der Karte (auch für den Export).
+  if (wasArea) setArea(map, null);
   draw();
+  render();
+}
+
+/** Gezeichnetes Gebiet geändert (hier oder im Export-Dialog): Auswahl nachziehen. */
+function onAreaChanged(area) {
+  if (state.sel?.kind !== "g" || area === state.sel.geometry) return;
+  if (area) select({ kind: "g", geometry: area });
+  else clear();
+}
+
+/**
+ * Gebiet zeichnen (initial = null) oder bearbeiten, dann wählen. Terra Draw lädt erst hier
+ * (drawArea.js); am Handy geht das Sheet solange zu.
+ */
+async function drawAndSelect(initial) {
+  closeMenu();
+  picking?.cancel();
+  ++run;
+  const mobile = isMobile();
+  state.message = initial ? "Ecken ziehen, dann „Fertig“." : HINT_AREA;
+  render();
+  if (mobile) setLegendCollapsed(true);
+  let result = null;
+  try {
+    const { drawArea } = await import("../selection/drawArea.js");
+    result = await drawArea(map, initial);
+  } catch (err) {
+    console.error("[analyse] Zeichnen fehlgeschlagen:", err);
+  }
+  if (mobile) openPanel();
+  if (result && result !== state.sel?.geometry) {
+    // Erst die Auswahl, dann das Gebiet: so erkennt onAreaChanged die eigene Änderung.
+    select({ kind: "g", geometry: result });
+    setArea(map, result);
+    return;
+  }
+  state.message = null;
+  checkChip(state.sel?.kind ?? null);
   render();
 }
 
@@ -230,7 +283,7 @@ async function refreshPreview() {
   try {
     const d = await loadData();
     const years = dataYears();
-    const p = await d.preview(sel, radius(), lastThree(years), years);
+    const p = isArea(sel) ? await d.areaPreview(sel.geometry, lastThree(years)) : await d.preview(sel, radius(), lastThree(years), years);
     if (id !== run) return;
     state.preview = p;
     state.message = p.facilityMissing ? "Diese Einrichtung ist nicht mehr in den OSM-Daten der Karte." : null;
@@ -244,20 +297,34 @@ async function refreshPreview() {
   render();
 }
 
-/** Kreuzung bzw. Einrichtung ins Bild holen; bei kleinem Zoom heranfahren. */
+/** Kreuzung bzw. Einrichtung ins Bild holen; bei kleinem Zoom heranfahren. Gebiete ganz zeigen. */
 function bringIntoView() {
+  const padding = isMobile() ? { top: 40, bottom: Math.round(window.innerHeight * 0.45), left: 20, right: 20 } : 40;
+  if (isArea()) {
+    const [w, s, e, n] = bboxOf(state.sel.geometry);
+    const view = map.getBounds();
+    if (view.contains([w, s]) && view.contains([e, n])) return;
+    map.fitBounds([[w, s], [e, n]], { padding, maxZoom: NEAR_ZOOM, duration: 600 });
+    return;
+  }
   const { lat, lng } = state.sel;
   const inView = map.getBounds().contains([lng, lat]);
   if (map.getZoom() >= NEAR_ZOOM - 1 && inView) return;
   // Am Handy liegt unten das Bottom-Sheet: die Stelle in den freien oberen Teil schieben.
-  const padding = isMobile() ? { top: 40, bottom: Math.round(window.innerHeight * 0.45), left: 20, right: 20 } : 0;
-  map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), NEAR_ZOOM), padding, duration: 600 });
+  map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), NEAR_ZOOM), padding: isMobile() ? padding : 0, duration: 600 });
 }
 
 // ---------------------------------------------------------------------------------------
 // In der Karte wählen (Akkordeon)
 
 function startPicking(kind) {
+  if (kind === "g") {
+    // Gibt es schon ein Gebiet (Export, geteilter Link), gilt es; „neu zeichnen" steht daneben.
+    const area = getArea();
+    if (area) select({ kind: "g", geometry: area }, { note: "Das gezeichnete Gebiet der Karte – dasselbe wie beim Export." });
+    else drawAndSelect(null);
+    return;
+  }
   closeMenu();
   picking?.cancel();
   if (kind === "e") {
@@ -411,7 +478,7 @@ function onPopupLink(e) {
 function draw() {
   const sel = state.sel;
   const features = [];
-  if (sel) {
+  if (sel && !isArea(sel)) {   // ein Gebiet zeigt areaSelection.js
     const r = radius();
     let ring = state.preview?.outlineFor(r) ?? null;
     if (!ring && sel.kind === "k") {
@@ -463,6 +530,11 @@ function renderPreview() {
   }
   const ys = lastThree(dataYears());
   const span = ys ? `${ys.from}–${ys.to}` : null;
+  if (p.tooLarge) {
+    ui.stats.replaceChildren();
+    ui.meta.textContent = "Für die Vorschau ist das Gebiet zu groß – die Zahlen stehen im Report.";
+    return;
+  }
   ui.stats.replaceChildren(...(p.accidentsOk ? [
     stat(p.n, p.n === 1 ? "Unfall" : "Unfälle", `Unfälle mit Personenschaden${span ? ` ${span}` : ""}`),
     stat(p.nSP, "davon schwer", "mit Getöteten oder Schwerverletzten"),
@@ -478,14 +550,21 @@ function render() {
   ui.result.hidden = !sel;
   if (!sel) return;
 
-  const lim = RADIUS[sel.kind];
-  const r = radius();
-  ui.title.textContent = sel.kind === "k" ? "Kreuzung" : state.preview?.facility ?? "Einrichtung";
-  ui.radiusLabel.textContent = sel.kind === "k" ? "Radius" : "Umfeld";
-  ui.radius.min = String(lim.min);
-  ui.radius.max = String(lim.max);
-  ui.radius.value = String(r);
-  ui.radiusValue.textContent = `${r} m`;
+  ui.radiusBox.hidden = isArea(sel);
+  ui.areaActions.hidden = sel.kind !== "g";
+  if (isArea(sel)) {
+    const km2 = areaKm2(sel.geometry);
+    ui.title.textContent = `Gebiet · ${km2.toLocaleString("de-DE", { maximumFractionDigits: km2 < 10 ? 2 : 1 })} km²`;
+  } else {
+    const lim = RADIUS[sel.kind];
+    const r = radius();
+    ui.title.textContent = sel.kind === "k" ? "Kreuzung" : state.preview?.facility ?? "Einrichtung";
+    ui.radiusLabel.textContent = sel.kind === "k" ? "Radius" : "Umfeld";
+    ui.radius.min = String(lim.min);
+    ui.radius.max = String(lim.max);
+    ui.radius.value = String(r);
+    ui.radiusValue.textContent = `${r} m`;
+  }
 
   renderPreview();
   ui.open.href = reportHref();

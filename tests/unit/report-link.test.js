@@ -61,7 +61,7 @@ test("kaputte oder unbekannte Auswahl: kein Absturz, sel = null, Hinweis", () =>
   assert.ok(outside.warnings.some((w) => w.includes("außerhalb")), "… aber ohne Daten");
 });
 
-test("reservierte Arten (Straßenzug, Gebiet, Gemeinde) werden gelesen und als später markiert", () => {
+test("reservierte Arten (Straßenzug, Gemeinde) werden gelesen und als später markiert", () => {
   const pts = [[53.5, 10.0], [53.501, 10.002], [53.5035, 10.0041]];
   const enc = encodePolyline(pts);
   assert.deepEqual(decodePolyline(enc), pts);
@@ -83,6 +83,8 @@ test("Gebiet: dieselbe Zeichenkette wie `sel=g:` im Karten-Permalink (Rundreise)
   assert.deepEqual(L.sel.geometry, area);
   assert.deepEqual(parse(`?v=2&sel=${mapSel}`).area, area);
   assert.equal(L.r, null, "ein Gebiet hat keinen Radius");
+  assert.deepEqual(L.warnings, [], "Gebiete sind umgesetzt");
+  assert.ok(mapLinkFor({ lat: 52.5, lng: 13.42, zoom: 14, years: { from: 2023, to: 2025 }, area }).endsWith(`&sel=${mapSel}`));
   for (const bad of ["g:", "g:_p~iF", `g:${"_".repeat(30000)}`]) assert.equal(parseReportLink(`sel=${bad}`).sel, null, bad);
   assert.ok(parseReportLink(`sel=g:${encodeURIComponent(encodePolyline([[48.85, 2.35], [48.86, 2.35], [48.86, 2.36]]))}`).warnings.some((w) => w.includes("außerhalb")));
 });

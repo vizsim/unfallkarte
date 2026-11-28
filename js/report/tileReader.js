@@ -20,7 +20,8 @@ import { NoStoreFetchSource } from "../mapdata/pmtilesProtocol.js";
 import { clipLineBox, clipRingBox, ringArea } from "./geometry.js";
 
 export const TILE_TYPE = { MVT: 1, MLT: 6 };
-const MAX_TILES_PER_READ = 36;
+/** Mehr Kacheln liest `read` nicht auf einmal (Fehler „Auswahl zu groß"). */
+export const MAX_TILES_PER_READ = 36;
 
 let mltDecoder = null;
 const loadMlt = () => (mltDecoder ??= import("@maplibre/mlt").then((m) => m.decodeTile));

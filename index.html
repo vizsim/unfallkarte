@@ -560,22 +560,23 @@ MAIN HEADER
       </div>
       <div class="legend-section-content">
         <div class="analysis-panel">
-          <p class="analysis-intro">Wähle eine Kreuzung oder eine Einrichtung. Der Report fasst zusammen, was
-            die Karte dort zeigt: Unfälle, Einrichtungen, Straße und Lärm, mit Druckansicht. Rechtsklick in die
-            Karte geht auch (am Handy: lange drücken).</p>
+          <p class="analysis-intro">Wähle eine Kreuzung, eine Einrichtung oder zeichne ein Gebiet. Der Report fasst
+            zusammen, was die Karte dort zeigt: Unfälle, Einrichtungen, Straße und Lärm, mit Druckansicht. Rechtsklick
+            in die Karte geht auch (am Handy: lange drücken).</p>
           <p class="analysis-disclaimer"><strong>Experimentell.</strong> Die Analyse wertet die Daten automatisch aus.
             Keine Gewähr, dass Zahlen und Schlussfolgerungen stimmen – bitte vor Ort prüfen. Keine Rechtsberatung.</p>
           <div class="legend-modes" role="radiogroup" aria-label="Was möchtest du untersuchen?">
             <label class="legend-chip"><input type="radio" name="analysis-kind" value="k" /><span>Kreuzung</span></label>
             <label class="legend-chip"><input type="radio" name="analysis-kind" value="e" /><span>Einrichtung</span></label>
-            <label class="legend-chip is-disabled" title="Report für ein gezeichnetes Gebiet – folgt"><input type="radio"
-                name="analysis-kind" value="g" disabled /><span>Gebiet · folgt</span></label>
+            <label class="legend-chip"><input type="radio" name="analysis-kind" value="g" /><span>Gebiet</span></label>
           </div>
           <p class="analysis-hint" role="status" aria-live="polite"></p>
           <div class="analysis-result" hidden>
             <div class="analysis-title"></div>
             <label class="analysis-radius"><span class="analysis-r-label">Radius</span>
               <input type="range" class="analysis-r" step="5" /><b class="analysis-r-value"></b></label>
+            <p class="analysis-area-actions" hidden><button type="button" class="analysis-link" data-area="edit">bearbeiten</button>
+              · <button type="button" class="analysis-link" data-area="redraw">neu zeichnen</button></p>
             <div class="analysis-stats"></div>
             <p class="analysis-meta"></p>
             <div class="analysis-actions">

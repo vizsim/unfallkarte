@@ -18,9 +18,11 @@ export { decodePolyline, encodePolyline, unpackYears };
 
 export const REPORT_LINK_VERSION = "1";
 
-/** Auswahlarten. `k` und `e` sind umgesetzt, `s`/`g`/`ags` sind reserviert (Stufe 2/3). */
+/** Auswahlarten. `k`, `e` und `g` sind umgesetzt, `s`/`ags` sind reserviert (Stufe 2/3). */
 export const SEL_KINDS = { k: "kreuzung", e: "einrichtung", s: "strassenzug", g: "gebiet", ags: "gemeinde" };
-export const SUPPORTED_KINDS = ["k", "e"];
+export const SUPPORTED_KINDS = ["k", "e", "g"];
+/** Flächen statt Stellen: eigener Report (areaModel.js), ohne Radius und ohne Rechtsteil. */
+export const AREA_KINDS = ["g", "ags"];
 
 /** Radius je Art (Konzept § 3.3): Kreuzung 15–100 m, Einrichtung 50–300 m. */
 export const RADIUS = { k: { def: 25, min: 15, max: 100 }, e: { def: 150, min: 50, max: 300 } };
@@ -198,9 +200,11 @@ export function formatReportLink({ sel, r, b, years, land, rw, map }) {
   return pairs.map(([k, v]) => `${k}=${v}`).join("&");
 }
 
-/** Link in die Karte (Permalink v2) an die Stelle der Auswahl, mit denselben Jahren. */
-export function mapLinkFor({ lat, lng, zoom = 17, years }) {
+/** Link in die Karte (Permalink v2) an die Stelle der Auswahl, mit denselben Jahren; ein
+ *  gezeichnetes Gebiet (`area`, GeoJSON-Polygon) steht dort wieder als `sel=g:`. */
+export function mapLinkFor({ lat, lng, zoom = 17, years, area = null }) {
   const pairs = [["v", "2"], ["map", [zoom.toFixed(2), round5(lat), round5(lng)].join("/")]];
   if (years) pairs.push(["jahr", packYearRange(years.from, years.to)]);
+  if (area) pairs.push(["sel", `g:${encodeAreaPolyline(area)}`]);
   return pairs.map(([k, v]) => `${k}=${v}`).join("&");
 }

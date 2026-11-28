@@ -7,10 +7,11 @@
 // queryRenderedFeatures: das hinge an Zoom und gerade sichtbaren Layern. Zahlen in der Vorschau
 // und im Report kommen so aus derselben Rechnung (buildModel).
 
-import { createTileReader } from "../report/tileReader.js";
+import { MAX_TILES_PER_READ, createTileReader, tileRange } from "../report/tileReader.js";
 import { DATASETS, extentOf, readAll, resolveReportSources } from "../report/sources.js";
 import { buildModel, facilityAt, snapToJunction } from "../report/model.js";
 import { bufferOutline, circleRing, localProjection } from "../report/geometry.js";
+import { bboxOf, containsFn } from "../selection/areaGeometry.js";
 
 const CORE = ["accidents", "roads", "roadsMinor", "schools", "health", "playgrounds"];
 const FACILITIES = ["schools", "health", "playgrounds"];
@@ -83,5 +84,35 @@ export async function preview(sel, r, years, dataYears) {
     accidentsOk: M.status.accidents === "ok",
     outlineFor,
     facilityRings: fac ? fac.geom.polygons.map((poly) => toLngLat(poly[0])) : [],
+  };
+}
+
+/**
+ * Vorschau eines Gebiets aus den Unfall-Kacheln (wie Kreuzung/Einrichtung). Größer als die
+ * Kachelgrenze des Readers (36 Kacheln auf der höchsten Zoomstufe, ≈ 15 × 15 km): keine Zahlen,
+ * die zählt dann der Report aus der Unfalldatei.
+ */
+export async function areaPreview(geometry, years) {
+  const { urls } = await sources();
+  const url = urls.accidents;
+  if (!url) return { accidentsOk: false, tooLarge: false };
+  const bbox = bboxOf(geometry);
+  const { x0, x1, y0, y1 } = tileRange(bbox, (await reader.header(url)).maxZoom);
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAX_TILES_PER_READ) return { accidentsOk: false, tooLarge: true };
+  const layer = DATASETS.find((x) => x.id === "accidents").layer;
+  const { layers } = await reader.read(url, [layer], bbox);
+  const inside = containsFn(geometry);
+  const win = (layers[layer] ?? []).filter((f) => {
+    const p = f.properties;
+    const j = Number(p.UJAHR);
+    const kat = Number(p.UKATEGORIE);
+    return f.type === "Point" && kat >= 1 && kat <= 3 && (!years || (j >= years.from && j <= years.to)) && inside(...f.coordinates);
+  });
+  return {
+    accidentsOk: true,
+    tooLarge: false,
+    n: win.length,
+    nSP: win.filter((f) => Number(f.properties.UKATEGORIE) <= 2).length,
+    fr: win.filter((f) => Number(f.properties.IstFuss) === 1 || Number(f.properties.IstRad) === 1).length,
   };
 }
