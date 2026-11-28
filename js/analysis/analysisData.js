@@ -11,7 +11,8 @@ import { MAX_TILES_PER_READ, createTileReader, tileRange } from "../report/tileR
 import { DATASETS, extentOf, readAll, resolveReportSources } from "../report/sources.js";
 import { buildModel, facilityAt, snapToJunction } from "../report/model.js";
 import { bufferOutline, circleRing, localProjection } from "../report/geometry.js";
-import { bboxOf, containsFn } from "../selection/areaGeometry.js";
+import { bboxOf, containsFn, pointInGeometry } from "../selection/areaGeometry.js";
+import { MUNICIPALITY_LAYERS, MUNICIPALITY_SOURCE, loadMunicipality, windowSums } from "../selection/municipalities.js";
 
 const CORE = ["accidents", "roads", "roadsMinor", "schools", "health", "playgrounds"];
 const FACILITIES = ["schools", "health", "playgrounds"];
@@ -115,4 +116,31 @@ export async function areaPreview(geometry, years) {
     nSP: win.filter((f) => Number(f.properties.UKATEGORIE) <= 2).length,
     fr: win.filter((f) => Number(f.properties.IstFuss) === 1 || Number(f.properties.IstRad) === 1).length,
   };
+}
+
+// ---------------------------------------------------------------------------------------
+// Gemeinden (BKG, admin.py)
+
+/** pmtiles://-URL der Gemeinde-Kacheln für die Karte; null, solange sie nicht im Manifest stehen. */
+export async function municipalityTiles() {
+  return (await sources()).all?.[MUNICIPALITY_SOURCE] ?? null;
+}
+
+/**
+ * Gemeinde an einer Stelle — aus den Kacheln (höchste Zoomstufe), nicht aus dem, was die Karte
+ * gerade zeigt: so geht es auch im Kontextmenü, ohne dass die Grenzen eingeblendet sind.
+ */
+export async function municipalityAt(lat, lng) {
+  const url = await municipalityTiles();
+  if (!url) return null;
+  const layer = MUNICIPALITY_LAYERS.polygons;
+  const { layers } = await reader.read(url.replace(/^pmtiles:\/\//, ""), [layer], [lng, lat, lng, lat]);
+  const hit = (layers[layer] ?? []).find((f) => f.type === "Polygon" && pointInGeometry(lng, lat, { type: "Polygon", coordinates: f.coordinates }));
+  return hit ? { ags: String(hit.properties.ags).padStart(8, "0"), name: hit.properties.name ?? null } : null;
+}
+
+/** Gemeinde laden und die Vorschau aus ihrem Steckbrief (dieselben Zahlen wie der Report). */
+export async function municipalityPreview(ags, years) {
+  const doc = await loadMunicipality(ags);
+  return { doc, accidentsOk: true, tooLarge: false, ...windowSums(doc, years) };
 }

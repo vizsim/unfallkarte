@@ -31,7 +31,8 @@ export function areaTitle(V) {
     return {
       kind: "Gemeinde",
       titel: doc.name,
-      meta: [doc.bez, kreisTxt, doc.land?.name,
+      // Stadtstaaten heißen wie ihr Land — dann nur einmal.
+      meta: [doc.bez, kreisTxt, doc.land?.name !== doc.name ? doc.land?.name : null,
         doc.ewz != null ? `${fmt(doc.ewz)} Einwohner (${dateDe(doc.stand)})` : null,
         km2(doc.flaeche_km2 ?? AM.areaKm2), `Gebietsstand ${dateDe(doc.stand)}`].filter(Boolean),
       outline: "Gemeindegrenze",

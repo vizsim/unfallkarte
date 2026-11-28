@@ -100,6 +100,10 @@ Diese Datei = die Regeln, die in JEDER Session gelten.
   einschaltbar machen. Neue Report-Inhalte mit Rechtsbezug gehören hinter den Schalter
   (`tests/unit/report-views.test.js` prüft, dass im Datenteil nichts durchsickert).
   `reportLink.js` darf `permalinkFormat.js` NICHT importieren (Kreis über die Layer-Registry).
+  Gebiet (`sel=g:`) und Gemeinde (`sel=ags:`) lesen die Unfälle aus der veröffentlichten Datei
+  (`areaModel.js`), nie einen Rechtsteil. Gemeinden: `admin/municipalities.pmtiles` + je Gemeinde
+  `admin/municipalities/<AGS>.json` (`unfallkarte admin build`, nach `publish build`) — Dateinamen,
+  Layer und JSON-Felder sind Vertrag mit `js/selection/municipalities.js`.
   Einstieg in der Karte (experimentell): `js/analysis/` — Akkordeon „Analyse" in der Legende,
   Kontextmenü (`contextmenu` = Rechtsklick UND langes Drücken, das meldet MapLibre selbst) und
   der Popup-Link „Analysieren →"; alle drei setzen dieselbe Auswahl. Einrasten und Vorschau

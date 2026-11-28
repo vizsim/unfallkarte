@@ -98,9 +98,15 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 - [ ] **R13 — `geo.make_osm_oid`:** Relations-Multipolygone ergeben `node/<Relations-ID>` →
       `relation/…` (Sc6-OSM-Link, Report-Einstieg aus Sc2/6/8 findet die Einrichtung sonst nicht).
 - [ ] **R14 — Sc9 an `report/uko_rules.json`** anbinden (Kriterien je Land wie im Report).
-- [ ] **R15 — Straßenzug** (`sel=s:`), Radinfrastruktur (TILDA) im Report. Gebiet (`sel=g:`) ist
-      gebaut (temp/analyse-gebiet); offen dort: Gemeinde (`sel=ags:`, BKG VG25 + VG250-EW),
-      Kontext aus Kacheln für kleine Gebiete, Vergleich Land/Bund, Kreise und Stadtbezirke.
+- [ ] **R15 — Straßenzug** (`sel=s:`), Radinfrastruktur (TILDA) im Report.
+- [ ] **R17 — Gebiet und Gemeinde ausrollen** (gebaut auf `temp/analyse-gebiet`, DONE.md): vor dem
+      Merge `admin/municipalities.pmtiles` + die 10.974 JSONs und das Manifest mit dem Eintrag
+      `municipalities` nach B2 (`unfallkarte deploy`; die CI testet die Gemeinde gegen B2), dann
+      `npx playwright test golden` prüfen. Danach: Kontext aus Kacheln für kleine Gebiete
+      (Straßen-km nach Tempo, Einrichtungen, Sc9-Häufungen), Vergleich Land/Bund/RegioStaR (R8),
+      Kreise (`sel=ags:` 5-stellig) und Stadtbezirke (Berlin/Hamburg aus `ags` der Unfalldatei),
+      „Gemeinde" im Export-Dialog. Gemeinde-Steckbriefe nach jedem `publish build` neu
+      (`admin build`).
 - [ ] **R16 — Ladezeit des Reports messen** (Pages-ähnlicher Server, `tools/perf/`): Range-Anfragen
       je Report (~16 Archive), ggf. Leseradien/Zoom je Archiv nachschärfen. Kartenstart ist
       gemessen (DONE.md: +0,04–0,06 s Mobilfunk). Option: Akkordeon erst beim ersten Gebrauch laden

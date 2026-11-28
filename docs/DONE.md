@@ -220,6 +220,27 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
       45,0 → 54,0 KB gzip, 17 → 18 Anfragen; Legende 2,74 → 2,79 s bzw. 2,75 → 2,79 s, erster
       Unfallpunkt 4,13 → 4,19 s bzw. 4,15 → 4,19 s, fertig 5,66 → 5,70 s bzw. 5,67 → 5,72 s. Davon
       ~5,6 KB das Akkordeon — als vertretbar angenommen (User), Lazy-Laden als Option in R16.
+- [x] **Gebiet und Gemeinde im Report** (2026-11-28, Branch `temp/analyse-gebiet`, noch nicht
+      gemergt — Ausrollen: TODO R17). Chips „Gebiet" und „Gemeinde" im Akkordeon, Kontextmenü
+      „Gemeinde hier analysieren", Report-Links `sel=g:<Polyline>` (dieselbe Zeichenkette wie im
+      Karten-Permalink, Kodierung jetzt geteilt in `js/utils/linkCodec.js`) und `sel=ags:<AGS>`.
+      **Warum aus der Unfalldatei statt aus den Kacheln:** die 36-Kachel-Grenze schafft auf z14 nur
+      69 % der Gemeinden (Berlin 832 Kacheln); die Datei liest je Gemeinde ≤ 3,8 MB (Hamburg; Berlin
+      3,2, p99 1,1 MB, nur Report-Spalten 70 % davon). **Warum räumlich statt über `ags`:** Berlin
+      trägt Bezirks-, Hamburg Stadtteilschlüssel (Filter auf 11000000 findet 0 Unfälle), Thüringen
+      2019 hat 6,9 % Schlüssel von vor der Gebietsreform. **Warum VG25 + VG250-EW** (gemessen über
+      alle 2.371.026 Unfälle): VG250 statt VG25 verschiebt 18.023 Unfälle (0,76 %) in eine andere
+      Gemeinde; bei den 3.658 Gemeinden mit ≥ 100 Unfällen p50 0,64 %, p90 3,5 %, p99 12,4 %,
+      max 47,5 % Abweichung, 211 über 5 %; Übereinstimmung mit dem Unfallatlas-`ags` (ohne
+      Berlin/Hamburg) 97,70 % (VG25) gegen 97,43 % (VG250). Vereinfachung (coverage_simplify):
+      1 m → 432, 2 m → 568, 5 m → 868 Unfälle wechseln; 2 m gewählt (8,3 statt 10,7 Mio.
+      Stützpunkte). Build 1:40 min: 2.370.999 Unfälle einer Gemeinde zugeordnet (Rest auf See/im
+      Ausland), 10.974 JSONs (170 MB, p50 12,2 KB, max 216 KB), PMTiles 23 MB (z8–11; z8–12 wären
+      38,8 MB). 25 Gemeinden nur in VG25 (deutsch-luxemburgisches Kondominium) und 198 gemeindefreie
+      Gebiete ohne Einwohner bleiben drin. Steckbrief = Report für Berlin (38.040 Unfälle 2023–25),
+      Köln (14.383), Potsdam (1.914), Bidingen (14). Punkt-in-Polygon mit Streifen-Index
+      (`containsFn`): Berlin 114.000 Zeilen gegen 4.251 Ecken 13,4 s → 25 ms, gleiche Ergebnisse;
+      Berlin-Report lokal 6,0 → 1,4 s.
 
 ## Frontend / UX
 

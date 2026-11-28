@@ -61,7 +61,16 @@ test("kaputte oder unbekannte Auswahl: kein Absturz, sel = null, Hinweis", () =>
   assert.ok(outside.warnings.some((w) => w.includes("außerhalb")), "… aber ohne Daten");
 });
 
-test("reservierte Arten (Straßenzug, Gemeinde) werden gelesen und als später markiert", () => {
+test("Gemeinde (sel=ags:) ist umgesetzt, der Straßenzug reserviert", () => {
+  const a = parseReportLink("rv=1&sel=ags:09777118&jahr=23-25", { years: YEARS });
+  assert.deepEqual(a.sel, { kind: "ags", ags: "09777118" });
+  assert.equal(a.r, null);
+  assert.deepEqual(a.warnings, []);
+  assert.equal(formatReportLink(a), "rv=1&sel=ags:09777118&jahr=23-25");
+  for (const bad of ["ags:0977711", "ags:097771180", "ags:0977711x"]) assert.equal(parseReportLink(`sel=${bad}`).sel, null, bad);
+});
+
+test("reservierte Art Straßenzug wird gelesen und als später markiert", () => {
   const pts = [[53.5, 10.0], [53.501, 10.002], [53.5035, 10.0041]];
   const enc = encodePolyline(pts);
   assert.deepEqual(decodePolyline(enc), pts);

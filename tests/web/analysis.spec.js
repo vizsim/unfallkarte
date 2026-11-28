@@ -196,3 +196,36 @@ test("Gebiet: zeichnen, Vorschau aus den Kacheln, Report-Link sel=g: wie der Per
   await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBeNull();
   expectNoErrors(errors);
 });
+
+test("Gemeinde: Chip blendet die Grenzen ein, Klick wählt, Vorschau aus dem Steckbrief, Kontextmenü", async ({ page }) => {
+  const errors = await openMap(page);
+  await jumpTo(page, KOTTBUSSER_TOR, 12);
+  const s = section(page);
+  await openSection(page);
+  await s.locator(".legend-chip", { hasText: "Gemeinde" }).click();
+  await expect(page.locator(".analysis-bar")).toBeVisible();
+  const lineVisibility = () => page.evaluate(() => (window.map.getLayer("analysis-municipalities-line")
+    ? window.map.getLayoutProperty("analysis-municipalities-line", "visibility") : null));
+  await expect.poll(lineVisibility).toBe("visible");
+  await page.mouse.click(700, 450);   // Kartenmitte = Kottbusser Tor → Berlin
+  await expect(page.locator(".analysis-bar")).toBeHidden();
+  expect(await lineVisibility(), "Grenzen nur beim Wählen").toBe("none");
+  expect(await popups(page).count(), "Popup beim Wählen").toBe(0);
+
+  await ready(page);
+  const a = await snapshot(page);
+  expect(a.sel).toEqual({ kind: "ags", ags: "11000000" });
+  expect(a.n).toBeGreaterThan(10_000);   // Berlin, drei Jahre
+  expect(a.href).toMatch(/\/report\.html\?rv=1&sel=ags:11000000&jahr=\d\d-\d\d$/);
+  await expect(s.locator(".analysis-title")).toHaveText("Berlin");
+  await expect(s.locator(".analysis-meta")).toContainText("Einwohner");
+  await expect(s.locator(".analysis-radius")).toBeHidden();
+
+  // Kontextmenü: dieselbe Gemeinde, ohne dass die Grenzen eingeblendet sein müssen.
+  await s.locator(".analysis-clear").click();
+  await page.mouse.click(700, 450, { button: "right" });
+  await page.locator(".map-menu").getByRole("menuitem", { name: "Gemeinde hier analysieren" }).click();
+  await ready(page);
+  expect((await snapshot(page)).sel).toEqual({ kind: "ags", ags: "11000000" });
+  expectNoErrors(errors);
+});

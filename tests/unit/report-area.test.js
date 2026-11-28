@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { asyncBufferFromFile, parquetMetadataAsync } from "hyparquet";
 
 import { REPORT_COLUMNS, buildAreaModel, ratePer10k, toAccident, topSpots } from "../../js/report/areaModel.js";
-import { areaKm2, bboxOf, containsFn, growBbox, zoomForBbox } from "../../js/selection/areaGeometry.js";
+import { areaKm2, bboxOf, containsFn, growBbox, pointInGeometry, zoomForBbox } from "../../js/selection/areaGeometry.js";
 import { buildModel } from "../../js/report/model.js";
 import { localProjection } from "../../js/report/geometry.js";
 import { formatReportLink } from "../../js/report/reportLink.js";
@@ -63,6 +63,30 @@ test("Gebietsgeometrie: Loch, Exklave, Fläche, Rand, Zoom", () => {
   assert.ok(Math.abs(P.xy([g[0], g[1]])[0] - P.xy([b[0], b[1]])[0] + 40) < 0.5, "40 m nach Westen");
   const z = zoomForBbox(b);
   assert.ok(z > 12 && z < 15, String(z));
+});
+
+test("containsFn (Streifen-Index) = pointInGeometry, auch mit Löchern, Exklaven und Zacken", () => {
+  // Stern mit 400 Zacken, Loch in der Mitte, Exklave — dazu 20.000 Zufallspunkte (fester Seed).
+  const star = Array.from({ length: 801 }, (_, i) => {
+    const a = (i / 800) * 2 * Math.PI;
+    const r = i % 2 ? 0.01 : 0.004;
+    return [LNG + r * Math.cos(a), LAT + r * Math.sin(a)];
+  });
+  star[800] = star[0];
+  const hole = [[LNG - 0.001, LAT - 0.001], [LNG + 0.001, LAT - 0.001], [LNG + 0.001, LAT + 0.001], [LNG - 0.001, LAT + 0.001], [LNG - 0.001, LAT - 0.001]];
+  const geom = { type: "MultiPolygon", coordinates: [[star, hole], AREA.coordinates[1]] };
+  const fast = containsFn(geom);
+  let seed = 42;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let hits = 0;
+  for (let i = 0; i < 20_000; i++) {
+    const x = LNG - 0.012 + rnd() * 0.05;
+    const y = LAT - 0.012 + rnd() * 0.024;
+    const want = pointInGeometry(x, y, geom);
+    assert.equal(fast(x, y), want, `${x},${y}`);
+    hits += want;
+  }
+  assert.ok(hits > 1000 && hits < 19_000, String(hits));
 });
 
 test("Zeile der Datei → Unfall: IstSonstige heißt im Modell IstSonstig", () => {
@@ -191,4 +215,23 @@ test("Karte: Punkte bis DOTS_MAX, darüber ein Raster", () => {
   const big = renderAreaReport(view({ rows: many }));
   assert.equal((big.match(/<circle [^>]*var\(--sev/g) ?? []).length, 0);
   assert.match(big, /je Zelle/);
+});
+
+test("Gemeinde: Steckbrief → Vorschau im Zeitfenster; Laden mit klaren Fehlern", async () => {
+  const { loadMunicipality, windowSums } = await import("../../js/selection/municipalities.js");
+  const doc = { ags: "09777118", unfaelle: { 2022: [1, 1, 1, 0], 2023: [0, 2, 5, 3], 2025: [1, 0, 4, 2] } };
+  assert.deepEqual(windowSums(doc, YEARS), { n: 12, nSP: 3, fr: 5 });
+  assert.deepEqual(windowSums(doc, null), { n: 15, nSP: 5, fr: 5 });
+  assert.deepEqual(windowSums({}, YEARS), { n: 0, nSP: 0, fr: 0 });
+
+  await assert.rejects(loadMunicipality("123"), /Ungültiger Gemeindeschlüssel/);
+  const urls = [];
+  const ok = (body) => async (url) => { urls.push(url); return { ok: true, status: 200, json: async () => body }; };
+  assert.equal((await loadMunicipality("09777118", { fetchImpl: ok(doc) })).ags, "09777118");
+  assert.equal(urls[0], "https://tiles.vizsim.de/file/unfallkarte-data-v2/admin/municipalities/09777118.json", "ohne data/-Baum direkt B2");
+  await loadMunicipality("09777118", { fetchImpl: ok(doc) });
+  assert.equal(urls.length, 1, "einmal je Sitzung");
+  const gone = async () => ({ ok: false, status: 404 });
+  await assert.rejects(loadMunicipality("16077001", { fetchImpl: gone }), /gibt es im Gebietsstand der Karte nicht/);
+  await assert.rejects(loadMunicipality("16077001", { fetchImpl: gone }), /Gebietsstand/, "Fehler bleiben nicht im Cache hängen");
 });

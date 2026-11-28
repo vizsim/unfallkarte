@@ -109,6 +109,15 @@ export async function resolveAccidentSource(id, { localBase = LOCAL_BASE, remote
   return `pmtiles://${local ? localBase : remoteBase}${file}`;
 }
 
+/**
+ * URL einer anderen Datei im Datenbaum (keine PMTiles, z. B. eine Gemeinde-JSON unter
+ * admin/municipalities/): Local-first wie die Archive, deployt direkt B2.
+ */
+export async function resolveDataFile(path, { localBase = LOCAL_BASE, remoteBase = REMOTE_BASE } = {}) {
+  const local = mayHaveLocalTree() && (await existsLocally(`${localBase}${path}`));
+  return `${local ? localBase : remoteBase}${path}`;
+}
+
 /** `encoding` eines Manifest-Eintrags für addSource: "mlt" oder undefined (= MVT). REIN. */
 export const sourceEncoding = (entry) => (entry?.encoding === "mlt" ? "mlt" : undefined);
 

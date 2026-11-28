@@ -50,13 +50,42 @@ export function pointInGeometry(x, y, geometry) {
 }
 
 /**
- * Schneller Test für viele Punkte: Umrandung je Teilfläche vorab, dann erst der Ring.
- * Bei Gemeinden mit Tausenden Ecken und Zehntausenden Unfällen spart das den Großteil.
+ * Schneller Test für viele Punkte: dieselbe Regel wie pointInGeometry (gerade/ungerade Zahl von
+ * Kantenschnitten), aber die Kanten je Teilfläche in waagerechte Streifen einsortiert — ein Punkt
+ * prüft nur die Kanten auf seiner Höhe. Berlin (4.251 Ecken) gegen 114.000 Unfälle: 14 s → < 0,1 s.
+ * Löcher brauchen keinen eigenen Test: über Außenring und Löcher zusammen ist die Zahl der
+ * Schnitte genau dann ungerade, wenn der Punkt in der Fläche und in keinem Loch liegt.
  */
 export function containsFn(geometry) {
-  const parts = polygonsOf(geometry).map((poly) => ({ poly, bbox: bboxOf({ type: "Polygon", coordinates: poly }) }));
-  return (x, y) => parts.some(({ poly: [outer, ...holes], bbox: [x0, y0, x1, y1] }) =>
-    x >= x0 && x <= x1 && y >= y0 && y <= y1 && inRing(x, y, outer) && !holes.some((h) => inRing(x, y, h)));
+  const parts = polygonsOf(geometry).map((poly) => {
+    const [x0, y0, x1, y1] = bboxOf({ type: "Polygon", coordinates: poly });
+    const edges = [];
+    for (const ring of poly) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        if (ring[i][1] !== ring[j][1]) edges.push(ring[i][0], ring[i][1], ring[j][0], ring[j][1]);
+      }
+    }
+    const nb = Math.max(1, Math.min(1024, Math.ceil(edges.length / 16)));
+    const h = (y1 - y0) / nb || 1;
+    const bands = Array.from({ length: nb }, () => []);
+    const band = (y) => Math.min(nb - 1, Math.max(0, Math.floor((y - y0) / h)));
+    for (let e = 0; e < edges.length; e += 4) {
+      const lo = Math.min(edges[e + 1], edges[e + 3]);
+      const hi = Math.max(edges[e + 1], edges[e + 3]);
+      for (let b = band(lo); b <= band(hi); b++) bands[b].push(e);
+    }
+    return { x0, y0, x1, y1, edges: Float64Array.from(edges), bands: bands.map((b) => Int32Array.from(b)), band };
+  });
+  return (x, y) => parts.some((p) => {
+    if (x < p.x0 || x > p.x1 || y < p.y0 || y > p.y1) return false;
+    const E = p.edges;
+    let inside = false;
+    for (const e of p.bands[p.band(y)]) {
+      const xi = E[e], yi = E[e + 1], xj = E[e + 2], yj = E[e + 3];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  });
 }
 
 const RAD = Math.PI / 180;

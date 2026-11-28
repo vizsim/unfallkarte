@@ -18,9 +18,9 @@ export { decodePolyline, encodePolyline, unpackYears };
 
 export const REPORT_LINK_VERSION = "1";
 
-/** Auswahlarten. `k`, `e` und `g` sind umgesetzt, `s`/`ags` sind reserviert (Stufe 2/3). */
+/** Auswahlarten. `k`, `e`, `g` und `ags` sind umgesetzt, `s` ist reserviert. */
 export const SEL_KINDS = { k: "kreuzung", e: "einrichtung", s: "strassenzug", g: "gebiet", ags: "gemeinde" };
-export const SUPPORTED_KINDS = ["k", "e", "g"];
+export const SUPPORTED_KINDS = ["k", "e", "g", "ags"];
 /** Flächen statt Stellen: eigener Report (areaModel.js), ohne Radius und ohne Rechtsteil. */
 export const AREA_KINDS = ["g", "ags"];
 

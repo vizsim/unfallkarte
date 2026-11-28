@@ -31,7 +31,7 @@ export function renderEmpty({ warnings = [] } = {}) {
     <div class="panel empty-state">
       <h2>Noch keine Stelle gewählt</h2>
       ${warnings.map((w) => `<div class="notice">${esc(w)}</div>`).join("")}
-      <p>Wähle in der Karte eine Kreuzung, eine Einrichtung oder ein Gebiet: in der Legende unter <b>Analyse</b>,
+      <p>Wähle in der Karte eine Kreuzung, eine Einrichtung, eine Gemeinde oder ein Gebiet: in der Legende unter <b>Analyse</b>,
         per Rechtsklick in die Karte (am Handy: lange drücken) oder im Popup über <b>Analysieren →</b>.
         Von dort öffnet „Report öffnen“ diese Seite.</p>
       <a class="btn primary" href="./index.html">Zur Karte →</a>

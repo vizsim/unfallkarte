@@ -51,7 +51,8 @@ export async function resolveReportSources() {
     if (d.id === "accidents") urls[d.id] = strip(acc.accidents_single);
     else if (src.map[d.manifest]) urls[d.id] = strip(src.map[d.manifest]);
   }
-  return { urls, meta, manifestOk: src.manifestOk, accidentUrl: acc.accidents_single };
+  // `all`: jede Quelle des Manifests (pmtiles://…), z. B. die Gemeinde-Kacheln der Analyse.
+  return { urls, meta, manifestOk: src.manifestOk, accidentUrl: acc.accidents_single, all: src.map };
 }
 
 /**

@@ -8,6 +8,7 @@ import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { decompress } from "fzstd";
 import { encodeAreaPolyline } from "../../js/utils/linkCodec.js";
 import { containsFn } from "../../js/selection/areaGeometry.js";
+import { windowSums } from "../../js/selection/municipalities.js";
 import { expectNoErrors, parseExportCSV, serveExportFixture } from "./helpers.js";
 
 const FIXTURE = "tests/fixtures/export/unfallorte/unfallorte_2016-2025_2026-10-01.parquet";
@@ -101,4 +102,56 @@ test("Gebiet ohne Unfälle und kaputter Gebietslink: kein Absturz", async ({ pag
   await page.goto("/report.html?rv=1&sel=g:_p~iF&jahr=23-25");
   await expect(page.locator(".empty-state h2")).toHaveText("Noch keine Stelle gewählt");
   await expect(page.locator(".empty-state .notice")).toContainText("beschädigt");
+});
+
+/** Erfundene Gemeinde mit dem Umriss von AREA; der Steckbrief wie in admin.py aus der Fixture. */
+async function fixtureMunicipality() {
+  const file = await asyncBufferFromFile(FIXTURE);
+  const rows = await parquetReadObjects({ file, columns: ["UJAHR", "UKATEGORIE", "IstFuss", "IstRad", "XGCSWGS84", "YGCSWGS84"], compressors });
+  const inside = containsFn(AREA);
+  const unfaelle = {};
+  for (const r of rows.filter((x) => inside(x.XGCSWGS84, x.YGCSWGS84))) {
+    const y = (unfaelle[r.UJAHR] ??= [0, 0, 0, 0]);
+    y[r.UKATEGORIE - 1] += 1;
+    if (r.IstFuss === 1 || r.IstRad === 1) y[3] += 1;
+  }
+  return {
+    ags: "11000000", name: "Berlin", bez: "Kreisfreie Stadt",
+    kreis: { ags: "11000", name: "Berlin", bez: "Kreisfreie Stadt" }, land: { ags: "11", name: "Berlin" },
+    ewz: 3_700_000, flaeche_km2: 891.12, stand: "2025-12-31", bbox: [13.405, 52.492, 13.428, 52.507], unfaelle,
+    quelle: { geometrie: "© BKG (2026) CC BY 4.0, Datenquellen: …", einwohner: "© BKG (2026) dl-de/by-2-0, Datenquellen: …", veraenderung: "Daten verändert: …" },
+    geometry: AREA,
+  };
+}
+
+test("Gemeinde aus dem Link: Umriss aus der JSON, Kopf mit Einwohnern, Zahlen = Steckbrief der Pipeline", async ({ page }) => {
+  const doc = await fixtureMunicipality();
+  await page.route(/\/admin\/municipalities\/11000000\.json$/, (route) => route.fulfill({
+    status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(doc),
+  }));
+  const { errors } = await openAreaReport(page, "rv=1&sel=ags:11000000&jahr=23-25");
+  await expect(page.locator("#view-report h1")).toHaveText("Berlin");
+  await expect(page.locator("#view-report .eyebrow").first()).toHaveText("Analyse-Report · Gemeinde · 891,1 km²");
+  await expect(page.locator("#view-report .metaline").first()).toContainText("3.700.000 Einwohner (31.12.2025)");
+  await expect(page.locator(".notice")).toContainText("Stadtstaat eine einzige Gemeinde");
+  await expect(page.locator(".glance")).toContainText("je 10.000 Einwohner und Jahr");
+  // Vorschau in der Karte (Steckbrief) und Report (Datei, Punkt-in-Polygon) zählen gleich.
+  const n = await page.evaluate(() => window.__report.app.E.AM.accidents.n);
+  expect(n).toBe(windowSums(doc, YEARS).n);
+  expect(await page.locator("#view-report").innerText()).not.toMatch(LEGAL_TEXT);
+  await page.locator("details.sec").last().locator("summary").first().click();
+  await expect(page.locator("details.sec").last()).toContainText("© BKG (2026) CC BY 4.0");
+  // In die Karte nur als Ausschnitt (eine Gemeinde ist kein gezeichnetes Gebiet).
+  const mapHref = await page.locator("a.btn", { hasText: "In der Karte" }).getAttribute("href");
+  expect(new URL(mapHref).searchParams.get("sel")).toBeNull();
+  expect(new URL(mapHref).searchParams.get("map")).toMatch(/^1[34]\.\d\d\/52\.49\d+\/13\.41\d+$/);
+  expectNoErrors(errors);
+});
+
+test("Gemeinde, die es nicht (mehr) gibt: verständliche Meldung statt Absturz", async ({ page }) => {
+  await page.route(/\/admin\/municipalities\/16077001\.json$/, (route) => route.fulfill({ status: 404, body: "" }));
+  await serveExportFixture(page);
+  await page.goto("/report.html?rv=1&sel=ags:16077001&jahr=23-25");
+  await page.waitForFunction(() => ["true", "error"].includes(document.documentElement.dataset.reportReady));
+  await expect(page.locator("#view-report .notice")).toContainText("gibt es im Gebietsstand der Karte nicht");
 });

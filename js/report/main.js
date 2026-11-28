@@ -3,7 +3,8 @@
 //
 // Ablauf: Link lesen (reportLink.js) → Quellen auflösen (Manifest, Local-first/B2) → Kacheln im
 // Umfeld lesen (tileReader.js) → Modell (model.js) → Regelwerk (rules/) → Ansichten (render/).
-// Gebiete (`sel=g:`) gehen einen eigenen Weg: Unfälle aus der veröffentlichten GeoParquet-Datei
+// Gebiete (`sel=g:`) und Gemeinden (`sel=ags:`, Umriss aus admin/municipalities/<AGS>.json)
+// gehen einen eigenen Weg: Unfälle aus der veröffentlichten GeoParquet-Datei
 // (accidentExport.js, hyparquet erst dann per dynamischem Import) → areaModel.js →
 // render/areaViews.js. Ohne Rechtsteil, auch mit REPORT_LEGAL.
 // Gewählt wird die Stelle in der Karte (js/analysis/: Akkordeon „Analyse", Rechtsklick, Popup);
@@ -25,6 +26,7 @@ import { letterParts, renderBrief, renderEmpty, renderPrint, renderReport } from
 import { renderAreaConfirm, renderAreaPrint, renderAreaReport } from "./render/areaViews.js";
 import { bboxOf, growBbox, zoomForBbox } from "../selection/areaGeometry.js";
 import { mayHaveLocalTree } from "../mapdata/resolveSources.js";
+import { loadMunicipality } from "../selection/municipalities.js";
 import { esc, today } from "./render/common.js";
 import { RW } from "./rules/params.js";
 
@@ -87,6 +89,7 @@ function mapLink() {
   const geometry = app.area?.geometry ?? st.sel.geometry;
   if (!geometry) return null;
   const b = bboxOf(geometry);
+  // Ein gezeichnetes Gebiet kommt als sel=g: mit; eine Gemeinde nur als Ausschnitt.
   const q = mapLinkFor({ lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2, zoom: zoomForBbox(b, 900), years: st.years, area: st.sel.kind === "g" ? geometry : null });
   return new URL(`index.html?${q}`, document.baseURI).href;
 }
@@ -155,10 +158,10 @@ async function loadArea({ confirmed = false } = {}) {
   delete document.documentElement.dataset.reportReady;
   render();
   try {
-    const { X, Mo } = await loadAreaLib();
+    const [{ X, Mo }, doc] = await Promise.all([loadAreaLib(), sel.kind === "ags" ? loadMunicipality(sel.ags) : null]);
     const ds = await openUnfallorte(X);
     if (gen !== app.genReport) return;
-    const geometry = sel.geometry;
+    const geometry = doc?.geometry ?? sel.geometry;
     const box = growBbox(bboxOf(geometry), Mo.MARGIN_M);
     const est = X.estimate(ds, box, Mo.REPORT_COLUMNS);
     if (est.bytes > X.LIMITS.maxBytes || (est.bytes > X.LIMITS.confirmBytes && !confirmed)) {
@@ -169,7 +172,7 @@ async function loadArea({ confirmed = false } = {}) {
     render();
     const rows = est.groups ? await X.readBox(ds, box, { columns: Mo.REPORT_COLUMNS }) : [];
     if (gen !== app.genReport) return;
-    app.area = { key: areaKey(sel), rows, geometry, doc: null, ds };
+    app.area = { key: areaKey(sel), rows, geometry, doc, ds };
     computeArea();
   } catch (err) {
     console.error("[report] Gebiet laden fehlgeschlagen:", err);

@@ -35,11 +35,12 @@ Auswahl, zeigen sie als Kreis bzw. Umfeld und eine Vorschau im Akkordeon, „Rep
 hierher:
 
 - **Akkordeon „Analyse"** in der Legende zwischen Unfällen und Szenarien: Kreuzung (Klick rastet am nächsten Knoten ein),
-  Einrichtung (Schule, Kita, Spielplatz, Gesundheit/Pflege; der Chip blendet sie ein) oder
+  Einrichtung (Schule, Kita, Spielplatz, Gesundheit/Pflege; der Chip blendet sie ein),
   Gebiet (zeichnen mit Terra Draw; gibt es schon ein Gebiet aus Export oder Link, gilt es —
-  „bearbeiten · neu zeichnen" daneben; „Auswahl löschen" nimmt es aus der Karte).
+  „bearbeiten · neu zeichnen" daneben; „Auswahl löschen" nimmt es aus der Karte) oder Gemeinde
+  (die Grenzen erscheinen nur, solange gewählt wird; unter z8 fährt die Karte heran).
 - **Kontextmenü:** Rechtsklick, am Handy langes Drücken (MapLibre meldet beides als
-  `contextmenu`).
+  `contextmenu`) — Kreuzung, Einrichtung oder „Gemeinde hier analysieren".
 - **Popup:** im fixierten Popup von Schulen/Kitas, Gesundheit, Spielplätzen, Unfällen und den
   Szenarien 2, 6, 8, 9 steht „Analysieren →" (PopupSpec-Feld `report`, `js/report/entry.js`);
   der Klick öffnet das Akkordeon, Mittel-/Strg-Klick direkt den Report.
@@ -53,7 +54,8 @@ lassen sich Radius, Jahre und Straße ändern (mit Rechtsteil auch das Land).
   sel=k:<lat>,<lng>                 Kreuzung/Stelle, r 15–100 m (Standard 25)
   sel=e:<way|node|relation>/<id>@<lat>,<lng>   Einrichtung, Umfeld 50–300 m (Standard 150)
   sel=g:<Polyline>                  Gebiet: Außenring als Encoded Polyline (wie sel=g: im Karten-Permalink)
-  sel=s:… / ags:…                   reserviert (Straßenzug, Gemeinde)
+  sel=ags:<8 Ziffern>               Gemeinde (amtlicher Gemeindeschlüssel, Gebietsstand der Karte)
+  sel=s:…                           reserviert (Straßenzug)
   ```
 
   `jahr` steht immer im Link (anders als beim Karten-Permalink): ein Link an eine Behörde soll
@@ -87,6 +89,35 @@ und das Modell der Stelle (`model.js`) durch und durch punktbezogen ist:
 - Vorschau in der Karte aus den Unfall-Kacheln (`areaPreview` in `analysisData.js`), solange
   das Gebiet in 36 Kacheln auf z13 passt; größer: „die Zahlen stehen im Report".
 
+## Gemeinde (`sel=ags:`)
+
+Derselbe Weg wie das Gebiet, der Umriss kommt aus der Pipeline (`unfallkarte admin build`,
+`pipeline/src/unfallkarte/admin.py`, `config/admin.yaml`):
+
+- **Grenzen aus VG25** (BKG, Basis-DLM-genau, CC BY 4.0), **Einwohner und Katasterfläche aus
+  VG250-EW** (dl-de/by-2-0), verknüpft über den AGS. Nicht VG5000 wie in
+  mapillary_coverage_analysis (1 : 5 Mio.) und nicht VG250 allein: damit lägen 0,76 % der Unfälle
+  in einer anderen Gemeinde, bei 211 Gemeinden mit ≥ 100 Unfällen änderte sich die Zahl um > 5 %
+  (Messung 2026-11-28, DONE.md). In EPSG:25832 als Abdeckung auf 2 m vereinfacht (Nachbargrenzen
+  bleiben deckungsgleich), in 4326 auf 1e-5 gerundet.
+- **Ausgaben** (Vertrag mit `js/selection/municipalities.js`): `admin/municipalities.pmtiles`
+  (MVT, z8–11, Layer `municipalities` mit `ags`/`name` zum Anklicken, `municipality_labels` für
+  die Namen; 23 MB) und je Gemeinde `admin/municipalities/<AGS>.json` (10.974 Dateien, p50 12 KB,
+  max 216 KB): Name, Bezeichnung, Kreis, Land, Einwohner, Fläche, Gebietsstand, BBox,
+  Quellenvermerke, Geometrie und `unfaelle` je Jahr `[Getötete, Schwerverletzte, Leichtverletzte,
+  Fuß/Rad]` — gezählt mit genau dieser Geometrie aus der veröffentlichten Datei. Die Vorschau in der
+  Karte (Steckbrief) und der Report (Datei, Punkt-in-Polygon) zeigen so dieselbe Zahl (geprüft für
+  Berlin, Köln, Potsdam, Bidingen).
+- Die Gemeinde findet der Klick **in den Kacheln** (`municipalityAt` in `analysisData.js`, höchste
+  Zoomstufe), nicht in dem, was die Karte zeigt — so geht es auch im Kontextmenü. Gezeichnet wird
+  danach der Umriss aus der JSON.
+- Report-Kopf mit Name, Bezeichnung, Kreis, Land, Einwohnern, Fläche und Gebietsstand; „Auf einen
+  Blick" mit Unfällen je 10.000 Einwohner und Jahr (ohne Vergleichswert). Berlin und Hamburg sind
+  als Stadtstaat eine Gemeinde (Hinweis; Bezirke folgen). Eine Gemeinde aus einer Gebietsreform
+  (alter Link, AGS gibt es nicht mehr) ergibt eine Meldung statt eines Reports.
+- Ladezeit (lokal, ohne Drosselung): Berlin 1,4 s (2,3 MB aus der Datei, 114.000 Zeilen), Köln
+  0,7 s, kleine Gemeinden 0,3 s. Bei 1,6 Mbit/s dauert Berlin entsprechend ~12 s.
+
 ## Aufbau
 
 | Datei | Aufgabe | rein? |
@@ -102,7 +133,8 @@ und das Modell der Stelle (`model.js`) durch und durch punktbezogen ist:
 | `texts.js`, `addressee.js`, `place.js` | Briefbausteine, Zuständigkeit je Land, Land/Stadt | ja* |
 | `render/` | Ansichten, SVG-Karte, Diagramme (Gebiet: `areaViews.js`, `areaMap.js`) | ja |
 | `areaModel.js` | Datenmodell für Gebiete (Zeilen der Unfalldatei → Zählungen, Stellen) | ja |
-| `../selection/areaGeometry.js`, `../utils/linkCodec.js` | Punkt-in-Polygon, Fläche; Polyline/Jahre (geteilt mit dem Permalink) | ja |
+| `../selection/areaGeometry.js`, `../utils/linkCodec.js` | Punkt-in-Polygon (Streifen-Index), Fläche; Polyline/Jahre (geteilt mit dem Permalink) | ja |
+| `../selection/municipalities.js` | Gemeinde-JSON laden (local-first/B2), Steckbrief im Zeitfenster | ja* |
 
 \* `place.js`: `landAt`/`placeFrom` rein, dazu der Photon-Aufruf.
 
@@ -180,10 +212,15 @@ Unfälle aus (keine Straßen, Einrichtungen, Lärm).
   `VITE_REPORT_LEGAL=1 npx playwright test report-fixture`, die übrigen dann nicht.
 - `tests/unit/report-area.test.js`: Gebietsmodell (Loch, Exklave, Zeitfenster, Abdeckung,
   Stellen deterministisch und = Kreuzungs-Report), Ansichten ohne Rechtsteil, Raster ab 3.000.
-- `tests/web/report-area.spec.js`: Gebiets-Report mit der Export-Fixture — Zahlen gegen
-  Punkt-in-Polygon über dieselbe Datei (in Node), nur Range-Anfragen, Jahre, Download, Druck.
+- `tests/web/report-area.spec.js`: Gebiets- und Gemeinde-Report mit der Export-Fixture — Zahlen
+  gegen Punkt-in-Polygon über dieselbe Datei (in Node), Steckbrief = Report, nur Range-Anfragen,
+  Jahre, Download, Druck, unbekannte Gemeinde.
+- `pipeline/tests/test_admin.py`: Mini-GeoPackages (gemeinsame Grenze, Exklave, Loch, fehlende
+  Einwohnerzahl) — Ebenen, Vereinfachen als Abdeckung, Zählen mit der Ausgabegeometrie, JSON-Vertrag,
+  Deploy-Regel für die JSONs.
 - `tests/web/analysis.spec.js`: die Auswahl in der Karte (Akkordeon, Esc, Rechtsklick,
-  Einrichtung, Popup-Link, Gebiet zeichnen/übernehmen/löschen) gegen echte Daten.
+  Einrichtung, Popup-Link, Gebiet zeichnen/übernehmen/löschen, Gemeinde per Chip und
+  Kontextmenü) gegen echte Daten — die Gemeinde-Dateien müssen also auf B2 liegen (CI).
 - `tests/web/report.spec.js`: echte Daten (CI: B2) — eine Kreuzung in Berlin, der
   **Feldvertrag** (jedes Feld, das der Report liest, steht in den Archiven) und der
   Popup-Einstieg.

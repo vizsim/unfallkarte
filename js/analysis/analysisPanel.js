@@ -7,6 +7,8 @@
 // Akkordeon zeigt eine Vorschau und „Report öffnen" (report.html im neuen Tab).
 // „Gebiet" ist DAS gezeichnete Gebiet (js/selection/areaSelection.js) — dasselbe wie beim Export:
 // einmal zeichnen, beides nutzen. Angezeigt wird es von areaSelection, nicht hier.
+// „Gemeinde": die Grenzen (BKG, admin/municipalities.pmtiles) erscheinen nur, solange gewählt wird;
+// der Klick findet die Gemeinde in den Kacheln, gezeichnet wird dann ihr Umriss aus der JSON.
 //
 // Im Hauptbündel liegt nur die Bedienung. Einrasten und Vorschau lesen PMTiles und laden erst
 // bei der ersten Auswahl (analysisData.js, eigener Chunk). Solange in der Karte gewählt wird,
@@ -18,6 +20,7 @@ import { circleRing, localProjection } from "../report/geometry.js";
 import { isDrawing, setDrawing } from "../map/drawingState.js";
 import { AREA_COLOR, getArea, onAreaChange, setArea } from "../selection/areaSelection.js";
 import { areaKm2, bboxOf } from "../selection/areaGeometry.js";
+import { MUNICIPALITY_LAYERS, MUNICIPALITY_MINZOOM } from "../selection/municipalities.js";
 import { setLegendCollapsed } from "../ui/legendHandlers.js";
 import { MOBILE_QUERY } from "../ui/mobileLayout.js";
 
@@ -26,16 +29,21 @@ const LAYERS = ["analysis-selection-fill", "analysis-selection-line", "analysis-
 const FACILITY_TOGGLES = ["toggle-schools", "toggle-health", "toggle-playgrounds"];
 const FACILITY_LAYERS = ["schools-polygons", "schools-points", "health-polygons", "health-points", "playgrounds-polygons", "playgrounds-points"];
 const NEAR_ZOOM = 16;   // nach der Auswahl mindestens so nah: 25 m sind darunter kaum zu sehen
+// Gemeindegrenzen beim Wählen: eigene Quelle und Layer, nur sichtbar, solange gewählt wird.
+const MUNI_SOURCE = "analysis-municipalities";
+const MUNI_LAYERS = ["analysis-municipalities-fill", "analysis-municipalities-line", "analysis-municipalities-label"];
 
 const HINT_START = "Wähle oben, was du untersuchen willst, und klick dann in die Karte.";
 const HINT_AREA = "Zeichne das Gebiet in die Karte: Klick setzt Punkte, Klick auf den ersten Punkt schließt.";
 const HINT_PICK = {
   k: "Klick in die Karte setzt die Kreuzung – sie rastet am nächsten Knoten ein.",
   e: "Klick auf eine Schule, Kita, einen Spielplatz oder eine Gesundheits- bzw. Pflegeeinrichtung.",
+  ags: "Klick in eine Gemeinde – die Grenzen sind solange eingeblendet.",
 };
 const BAR_PICK = {
   k: "Klick auf die Kreuzung, die du untersuchen willst",
   e: "Klick auf die Einrichtung: Schule, Kita, Spielplatz, Gesundheit/Pflege",
+  ags: "Klick in die Gemeinde, die du untersuchen willst",
 };
 const NO_FACILITY = "Hier liegt keine Schule, Kita, kein Spielplatz und keine Gesundheits- oder "
   + "Pflegeeinrichtung (laut OpenStreetMap). Näher heranzoomen und auf die Fläche klicken.";
@@ -49,7 +57,7 @@ let run = 0;            // verwirft Ergebnisse überholter Läufe
 let radiusTimer = null;
 
 const state = {
-  sel: null,            // { kind: "k"|"e", lat, lng, oid? } oder { kind: "g", geometry }
+  sel: null,            // { kind: "k"|"e", lat, lng, oid? }, { kind: "g", geometry } oder { kind: "ags", ags }
   note: null,           // „Eingerastet auf …"
   message: null,        // Hinweis statt Ergebnis (nichts gefunden, Ladefehler)
   busy: false,
@@ -246,20 +254,31 @@ async function drawAndSelect(initial) {
   render();
 }
 
-/** Klickstelle → Auswahl: Kreuzung einrasten bzw. Einrichtung finden (liest PMTiles). */
+const SEARCHING = { k: "Suche die Kreuzung …", e: "Suche die Einrichtung …", ags: "Suche die Gemeinde …" };
+const NOT_FOUND = { e: NO_FACILITY, ags: "Hier liegt keine Gemeinde (außerhalb Deutschlands oder auf See)." };
+
+/** Gemeinde an der Klickstelle (Kacheln) → Auswahl; ohne Gemeinde-Kacheln eine klare Meldung. */
+async function municipalityPlace(d, lat, lng) {
+  if (!(await d.municipalityTiles())) throw Object.assign(new Error("keine Gemeinde-Kacheln"), { missing: true });
+  const hit = await d.municipalityAt(lat, lng);
+  return hit ? { sel: { kind: "ags", ags: hit.ags }, note: null } : null;
+}
+
+/** Klickstelle → Auswahl: Kreuzung einrasten, Einrichtung bzw. Gemeinde finden (liest PMTiles). */
 async function choose(kind, { lat, lng }) {
   const id = ++run;
   state.busy = true;
-  state.message = kind === "k" ? "Suche die Kreuzung …" : "Suche die Einrichtung …";
+  state.message = SEARCHING[kind];
   openPanel();
   render();
   try {
     const d = await loadData();
-    const place = kind === "k" ? await d.snapPlace(lat, lng) : await d.facilityPlace(lat, lng);
+    const place = kind === "k" ? await d.snapPlace(lat, lng)
+      : kind === "ags" ? await municipalityPlace(d, lat, lng) : await d.facilityPlace(lat, lng);
     if (id !== run) return;
     if (!place) {
       state.busy = false;
-      state.message = NO_FACILITY;
+      state.message = NOT_FOUND[kind];
       checkChip(state.sel?.kind ?? null);
       render();
       return;
@@ -269,7 +288,7 @@ async function choose(kind, { lat, lng }) {
     console.error("[analyse] Stelle nicht gefunden:", err);
     if (id !== run) return;
     state.busy = false;
-    state.message = "Die Daten für diese Stelle ließen sich nicht laden.";
+    state.message = err?.missing ? "Die Gemeindegrenzen sind noch nicht verfügbar." : "Die Daten für diese Stelle ließen sich nicht laden.";
     render();
   }
 }
@@ -283,17 +302,20 @@ async function refreshPreview() {
   try {
     const d = await loadData();
     const years = dataYears();
-    const p = isArea(sel) ? await d.areaPreview(sel.geometry, lastThree(years)) : await d.preview(sel, radius(), lastThree(years), years);
+    const p = sel.kind === "ags" ? await d.municipalityPreview(sel.ags, lastThree(years))
+      : isArea(sel) ? await d.areaPreview(sel.geometry, lastThree(years))
+        : await d.preview(sel, radius(), lastThree(years), years);
     if (id !== run) return;
     state.preview = p;
     state.message = p.facilityMissing ? "Diese Einrichtung ist nicht mehr in den OSM-Daten der Karte." : null;
   } catch (err) {
     console.error("[analyse] Vorschau fehlgeschlagen:", err);
     if (id !== run) return;
-    state.message = "Die Vorschau ließ sich nicht laden. Der Report versucht es noch einmal.";
+    state.message = sel.kind === "ags" ? String(err?.message ?? err) : "Die Vorschau ließ sich nicht laden. Der Report versucht es noch einmal.";
   }
   state.busy = false;
   draw();
+  if (sel.kind === "ags" && state.preview?.doc) bringIntoView();
   render();
 }
 
@@ -301,7 +323,9 @@ async function refreshPreview() {
 function bringIntoView() {
   const padding = isMobile() ? { top: 40, bottom: Math.round(window.innerHeight * 0.45), left: 20, right: 20 } : 40;
   if (isArea()) {
-    const [w, s, e, n] = bboxOf(state.sel.geometry);
+    const geometry = state.sel.geometry ?? state.preview?.doc?.geometry;
+    if (!geometry) return;   // Gemeinde: erst, wenn ihr Umriss geladen ist
+    const [w, s, e, n] = bboxOf(geometry);
     const view = map.getBounds();
     if (view.contains([w, s]) && view.contains([e, n])) return;
     map.fitBounds([[w, s], [e, n]], { padding, maxZoom: NEAR_ZOOM, duration: 600 });
@@ -327,6 +351,7 @@ function startPicking(kind) {
   }
   closeMenu();
   picking?.cancel();
+  if (kind === "ags") showMunicipalities();
   if (kind === "e") {
     // Einrichtungen sichtbar machen, damit man sieht, was sich wählen lässt.
     for (const id of FACILITY_TOGGLES) {
@@ -364,6 +389,7 @@ function startPicking(kind) {
   function end() {
     map.off("click", onClick);
     document.removeEventListener("keydown", onKey);
+    if (kind === "ags") hideMunicipalities();
     bar.remove();
     canvas.style.cursor = cursor;
     setDrawing(false);
@@ -403,6 +429,7 @@ function onContextMenu(e) {
   items.push(fac
     ? { label: fac.name ? `„${fac.name}“ analysieren` : "Diese Einrichtung analysieren", run: () => select(fac.sel) }
     : { label: "Einrichtung hier analysieren", run: () => choose("e", e.lngLat) });
+  items.push({ label: "Gemeinde hier analysieren", run: () => choose("ags", e.lngLat) });
   openMenu(e.point, items);
 }
 
@@ -478,6 +505,8 @@ function onPopupLink(e) {
 function draw() {
   const sel = state.sel;
   const features = [];
+  const muni = sel?.kind === "ags" ? state.preview?.doc?.geometry : null;
+  if (muni) features.push({ type: "Feature", properties: { k: "area" }, geometry: muni });
   if (sel && !isArea(sel)) {   // ein Gebiet zeigt areaSelection.js
     const r = radius();
     let ring = state.preview?.outlineFor(r) ?? null;
@@ -511,6 +540,43 @@ function draw() {
   });
 }
 
+/**
+ * Gemeindegrenzen und -namen beim Wählen einblenden (Quelle entsteht beim ersten Mal). Unter
+ * Zoom 8 gibt es keine Kacheln: dann auf 9 heranfahren.
+ */
+async function showMunicipalities() {
+  let url = null;
+  try {
+    url = await (await loadData()).municipalityTiles();
+  } catch (err) {
+    console.error("[analyse] Gemeinde-Kacheln:", err);
+  }
+  if (!picking || picking.kind !== "ags") return;   // inzwischen abgebrochen
+  if (!url) {
+    state.message = "Die Gemeindegrenzen sind noch nicht verfügbar.";
+    render();
+    return;
+  }
+  if (!map.getSource(MUNI_SOURCE)) {
+    map.addSource(MUNI_SOURCE, { type: "vector", url, minzoom: MUNICIPALITY_MINZOOM, maxzoom: 11 });
+    const src = { source: MUNI_SOURCE, minzoom: MUNICIPALITY_MINZOOM };
+    map.addLayer({ id: MUNI_LAYERS[0], type: "fill", ...src, "source-layer": MUNICIPALITY_LAYERS.polygons, paint: { "fill-color": AREA_COLOR, "fill-opacity": 0.03 } });
+    map.addLayer({ id: MUNI_LAYERS[1], type: "line", ...src, "source-layer": MUNICIPALITY_LAYERS.polygons, paint: { "line-color": "#374151", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 12, 1.4], "line-opacity": 0.8 } });
+    map.addLayer({
+      id: MUNI_LAYERS[2], type: "symbol", ...src, "source-layer": MUNICIPALITY_LAYERS.labels,
+      // OpenFreeMap-Glyphs liefern nur „Noto Sans Regular" (wie addLayers.js).
+      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-max-width": 8 },
+      paint: { "text-color": "#1f2937", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+    });
+  }
+  for (const id of MUNI_LAYERS) map.setLayoutProperty(id, "visibility", "visible");
+  if (map.getZoom() < MUNICIPALITY_MINZOOM) map.easeTo({ zoom: MUNICIPALITY_MINZOOM + 1, duration: 500 });
+}
+
+function hideMunicipalities() {
+  for (const id of MUNI_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+}
+
 /** Eine Kennzahl der Vorschau: Wert groß, Bezeichnung klein, voller Text als Tooltip. */
 function stat(value, label, title) {
   const cell = document.createElement("div");
@@ -540,7 +606,9 @@ function renderPreview() {
     stat(p.nSP, "davon schwer", "mit Getöteten oder Schwerverletzten"),
     stat(p.fr, "mit Fuß/Rad", "mit Fuß- oder Radbeteiligung"),
   ] : []));
-  ui.meta.textContent = [p.accidentsOk ? span : "Unfalldaten nicht verfügbar", p.road, p.speed].filter(Boolean).join(" · ");
+  const doc = p.doc;
+  const muni = doc ? [doc.bez, doc.ewz != null ? `${doc.ewz.toLocaleString("de-DE")} Einwohner` : null] : [];
+  ui.meta.textContent = [p.accidentsOk ? span : "Unfalldaten nicht verfügbar", p.road, p.speed, ...muni].filter(Boolean).join(" · ");
 }
 
 function render() {
@@ -552,7 +620,10 @@ function render() {
 
   ui.radiusBox.hidden = isArea(sel);
   ui.areaActions.hidden = sel.kind !== "g";
-  if (isArea(sel)) {
+  if (sel.kind === "ags") {
+    const doc = state.preview?.doc;
+    ui.title.textContent = doc ? doc.name : "Gemeinde";
+  } else if (isArea(sel)) {
     const km2 = areaKm2(sel.geometry);
     ui.title.textContent = `Gebiet · ${km2.toLocaleString("de-DE", { maximumFractionDigits: km2 < 10 ? 2 : 1 })} km²`;
   } else {
