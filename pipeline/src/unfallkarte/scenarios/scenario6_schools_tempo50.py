@@ -26,7 +26,7 @@ from .base import ScenarioContext
 
 NAME = "scenario6"
 DESCRIPTION = "Tempo-50 vor Schulen (30 m Buffer, ≥60 m Tempo-50-Straße)"
-OUTPUT = "scenarios/scenario6_tempo50_30mbuffer_schulen.pmtiles"
+OUTPUT = "scenarios/scenario6_tempo50_30mbuffer_schulen_mlt.pmtiles"
 
 SCHOOL_BUFFER_M = 30
 LINK_BUFFER_M = 10

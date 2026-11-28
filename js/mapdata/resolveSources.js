@@ -24,13 +24,13 @@ const REMOTE_BASE = "https://tiles.vizsim.de/file/unfallkarte-data-v2/";
 // einen EIGENEN Dateinamen: eine noch gecachte alte Seite läse die Kacheln sonst als MVT.
 export const ACCIDENT_SOURCES = {
   accidents_single: { manifestId: "accidents_single", file: "accidents/accidents_single_mlt.pmtiles", encoding: "mlt" },
-  "accidents-cluster": { manifestId: "accidents_cluster", file: "accidents/combined_cluster.pmtiles" },
+  "accidents-cluster": { manifestId: "accidents_cluster", file: "accidents/combined_cluster_mlt.pmtiles", encoding: "mlt" },
 };
 
 /** Unfall-Quellen, die erst bei Bedarf entstehen (ensureLazyAccidentSource in addSources.js) —
  *  der Kartenstart lädt nicht einmal ihren Kopf. Gleicher Vertrag mit sources.yaml wie oben. */
 export const LAZY_ACCIDENT_SOURCES = {
-  "accidents-cluster-modes": { manifestId: "accidents_cluster_modes", file: "accidents/cluster_modes.pmtiles" },
+  "accidents-cluster-modes": { manifestId: "accidents_cluster_modes", file: "accidents/cluster_modes_mlt.pmtiles", encoding: "mlt" },
 };
 
 // ./data/ ist gitignoriert und existiert nur auf dem Entwicklungsrechner; auf Pages ist die

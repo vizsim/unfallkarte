@@ -34,7 +34,7 @@ from .base import ScenarioContext
 
 NAME = "scenario9"
 DESCRIPTION = "Unfallhäufungen nach M-Uko-Kriterien (vereinfacht): 3-Jahres-Fenster + DBSCAN"
-OUTPUT = "scenarios/scenario9_hotspots.pmtiles"
+OUTPUT = "scenarios/scenario9_hotspots_mlt.pmtiles"
 
 EPS_M = 25          # "geringer Abstand" ~ Knotenbereich
 HULL_BUFFER_M = 10  # heilt Punkt-/Linien-Hüllen kleiner Cluster

@@ -21,7 +21,7 @@ from .base import ScenarioContext
 
 NAME = "scenario8"
 DESCRIPTION = "Lärm vor Schulen (Straßen-Lden > 56 dB)"
-OUTPUT = "scenarios/scenario8_laerm_schulen.pmtiles"
+OUTPUT = "scenarios/scenario8_laerm_schulen_mlt.pmtiles"
 
 LAERM_FGB = "laerm_den_road.fgb"
 LAERM_THRESHOLD = 56  # > 56 -> ab Klasse Lden6064 (60er-Zone)

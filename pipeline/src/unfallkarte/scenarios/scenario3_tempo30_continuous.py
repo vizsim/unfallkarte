@@ -26,7 +26,7 @@ from .base import ScenarioContext
 
 NAME = "scenario3"
 DESCRIPTION = "Tempo-30 durchgängig (kurze 50er-Lücken zwischen 30er-Zonen)"
-OUTPUT = "scenarios/scenario3_tempo30_conti.pmtiles"
+OUTPUT = "scenarios/scenario3_tempo30_conti_mlt.pmtiles"
 
 GROUP_COLS = ["maxspeed", "maxspeed_conditional", "name"]
 LENGTH_THRESHOLD_M = 400

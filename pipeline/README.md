@@ -66,11 +66,11 @@ alle 24 Ebenen 25,5 → 9,6 min; Unfälle einzeln 76 → 26 s, Cluster 94 → 42
 | --- | --- | --- |
 | `accidents fetch` | Sekunden/Jahr | ~13 MB ZIP pro Jahr |
 | `accidents build` | ~2 min | 9 Jahre, 2,2 Mio. Zeilen → GeoParquet |
-| `accidents tiles` | ~4 min | seit manby (2026-11-28): GeoJSON-Export ~2 min, Einzel-Unfälle direkt als MLT ~40 s, Cluster ~40 s, Merkmals-Cluster ~1 min (vorher ~12 min mit tippecanoe + Umwandlung) |
-| `accidents cluster-modes` | ~2 min | nur `cluster_modes.pmtiles` (Summe je Unfalltyp/-art/Jahr/Beteiligung); 2,2 GB RAM |
+| `accidents tiles` | ~4 min | seit manby (2026-11-28): GeoJSON-Export ~2 min, Einzel-Unfälle direkt als MLT ~40 s, Cluster ~40 s, Merkmals-Cluster ~1 min (vorher ~12 min mit tippecanoe + Umwandlung); alles MLT, die Cluster-Teile fügt `mlt_join.py` in < 1 s zusammen |
+| `accidents cluster-modes` | ~2 min | nur `cluster_modes_mlt.pmtiles` (Summe je Unfalltyp/-art/Jahr/Beteiligung); 2,2 GB RAM |
 | `osm fetch` | ~10 min | 4,5 GB Geofabrik-PBF (netzabhängig) |
 | `osm build all` | ~20 min | 6 Layer; je Layer osmium-Filter über die volle PBF + Tippecanoe |
-| `scenario run-all` | ~30 min | Szenarien 1/2/3/6/8/9; teuerstes: 3 (Tempo-30-Netz-Analyse, ~18 min) |
+| `scenario run-all` | ~18 min | Szenarien 1/2/3/6/8/9, als MLT (gemessen 2026-11-28 mit manby; vorher ~30 min); teuerstes: 3 (Tempo-30-Netz-Analyse) |
 | `census build` | ~5 min | Join ~1,5 min + Tippecanoe; `--reuse-parquet` ~2 min (nur Kacheln neu) |
 | `manifest` + `deploy` | ~3 min | b2 sync; ~2,5 min für ~1,1 GB Upload bei Voll-Update |
 | `publish build` | ~45 s | 10 Jahre, 2,4 Mio. Zeilen → 86 MB GeoParquet + Begleitdateien |

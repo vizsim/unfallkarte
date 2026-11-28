@@ -19,7 +19,8 @@ datasets:
     date: auto            # max. Jahr aus accidents.yaml
 
   accidents_cluster:
-    file: "accidents/combined_cluster.pmtiles"
+    file: "accidents/combined_cluster_mlt.pmtiles"
+    encoding: mlt
     label: "Unfälle (geclustert)"
     attribution: "Unfallatlas der Statistischen Ämter (dl-de/by-2-0)"
     date: auto
@@ -28,7 +29,8 @@ datasets:
   # Frontend erst, wenn jemand nach einem dieser Merkmale färbt (LAZY_ACCIDENT_SOURCES in
   # js/mapdata/resolveSources.js). Bau: `unfallkarte accidents cluster-modes`.
   accidents_cluster_modes:
-    file: "accidents/cluster_modes.pmtiles"
+    file: "accidents/cluster_modes_mlt.pmtiles"
+    encoding: mlt
     label: "Unfälle (Cluster nach Merkmal)"
     attribution: "Unfallatlas der Statistischen Ämter (dl-de/by-2-0)"
     date: auto
@@ -99,37 +101,43 @@ datasets:
 
   # --- Szenarien ---
   scenario1:
-    file: "scenarios/scenario1_cluster_accidents_ms100.pmtiles"
+    file: "scenarios/scenario1_cluster_accidents_ms100_mlt.pmtiles"
+    encoding: mlt
     label: "Unfall-Cluster (Tempo-100-Straßen)"
     attribution: "Unfallatlas (dl-de/by-2-0), © OpenStreetMap (ODbL)"
     date: auto            # unfallgetrieben -> max. Unfalljahr
 
   scenario2:
-    file: "scenarios/scenario2_accidents_close2schools.pmtiles"
+    file: "scenarios/scenario2_accidents_close2schools_mlt.pmtiles"
+    encoding: mlt
     label: "Unfälle nahe Schulen"
     attribution: "Unfallatlas (dl-de/by-2-0), © OpenStreetMap (ODbL)"
     date: auto            # unfallgetrieben -> max. Unfalljahr
 
   scenario3:
-    file: "scenarios/scenario3_tempo30_conti.pmtiles"
+    file: "scenarios/scenario3_tempo30_conti_mlt.pmtiles"
+    encoding: mlt
     label: "Tempo-30 durchgängig (50er-Lückenschlüsse)"
     attribution: "© OpenStreetMap-Mitwirkende (ODbL)"
     date: osm            # OSM-getrieben (kein Unfallbezug) -> trackt PBF-Stand
 
   scenario6:
-    file: "scenarios/scenario6_tempo50_30mbuffer_schulen.pmtiles"
+    file: "scenarios/scenario6_tempo50_30mbuffer_schulen_mlt.pmtiles"
+    encoding: mlt
     label: "Tempo-50-Straßen vor Schulen"
     attribution: "© OpenStreetMap-Mitwirkende (ODbL)"
     date: osm            # OSM-getrieben (kein Unfallbezug) -> trackt PBF-Stand
 
   scenario8:
-    file: "scenarios/scenario8_laerm_schulen.pmtiles"
+    file: "scenarios/scenario8_laerm_schulen_mlt.pmtiles"
+    encoding: mlt
     label: "Lärm vor Schulen"
     attribution: "Umweltbundesamt (UBA-Lärmkartierung), © OpenStreetMap (ODbL)"
     date: { fixed: "2021" }   # UBA-Lärmkartierung (lärmgetrieben, statisch)
 
   scenario9:
-    file: "scenarios/scenario9_hotspots.pmtiles"
+    file: "scenarios/scenario9_hotspots_mlt.pmtiles"
+    encoding: mlt
     label: "Unfallhäufungen (Kriterien nach M Uko)"
     attribution: "Unfallatlas der Statistischen Ämter (dl-de/by-2-0)"
     date: auto            # unfallgetrieben -> max. Unfalljahr

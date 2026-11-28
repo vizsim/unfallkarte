@@ -19,21 +19,23 @@ const ALL = { ...ACCIDENT_SOURCES, ...LAZY_ACCIDENT_SOURCES };
 const YAML = new URL("../../pipeline/config/sources.yaml", import.meta.url);
 
 /**
- * Minimal-Parser: liest `file:`-Werte je Datensatz-Block aus sources.yaml.
+ * Minimal-Parser: liest `<key>:`-Werte (z. B. file, encoding) je Datensatz-Block aus sources.yaml.
  * Bewusst kein YAML-Paket — `npm run test:unit` soll ohne Abhängigkeiten laufen, und
  * gebraucht wird genau eine Sorte Zeile (zwei Ebenen Einrückung, keine Anker/Listen).
  */
-function filesFromSourcesYaml() {
-  const files = {};
+function fieldFromSourcesYaml(key) {
+  const values = {};
   let current = null;
+  const pattern = new RegExp(`^ {4}${key}:\\s*"?([^"\\s]+)"?\\s*$`);
   for (const line of readFileSync(YAML, "utf8").split("\n")) {
     const dataset = line.match(/^ {2}([A-Za-z0-9_]+):\s*$/);
     if (dataset) { current = dataset[1]; continue; }
-    const file = line.match(/^ {4}file:\s*"?([^"\s]+)"?\s*$/);
-    if (file && current) files[current] = file[1];
+    const value = line.match(pattern);
+    if (value && current) values[current] = value[1];
   }
-  return files;
+  return values;
 }
+const filesFromSourcesYaml = () => fieldFromSourcesYaml("file");
 
 test("Dateinamen der Unfall-Quellen stimmen mit sources.yaml überein", () => {
   const files = filesFromSourcesYaml();
@@ -45,6 +47,17 @@ test("Dateinamen der Unfall-Quellen stimmen mit sources.yaml überein", () => {
       files[manifestId], file,
       `Quelle "${sourceId}": Frontend sagt "${file}", sources.yaml sagt "${files[manifestId]}"`,
     );
+  }
+});
+
+// Das Format der Unfall-Quellen steht (anders als bei den Kontext-Ebenen) im Code: es muss zu
+// `encoding` in sources.yaml passen, sonst liest MapLibre MLT als MVT oder umgekehrt.
+test("Kachelformat der Unfall-Quellen stimmt mit sources.yaml überein", () => {
+  const encodings = fieldFromSourcesYaml("encoding");
+  assert.ok(Object.values(encodings).includes("mlt"), "sources.yaml lieferte kein encoding: mlt");
+  for (const [sourceId, { manifestId, encoding }] of Object.entries(ALL)) {
+    assert.equal(encoding, encodings[manifestId],
+      `Quelle "${sourceId}": Frontend sagt encoding ${encoding}, sources.yaml ${encodings[manifestId]}`);
   }
 });
 

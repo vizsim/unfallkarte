@@ -1,8 +1,8 @@
 // clusterView.js — EIN Zuständiger für die Cluster-Darstellung (Zoom 6–11).
 //
 // Gewählt wird im Cluster-Block der Legende genau ein Wert (Chips, name="cluster-focus"):
-//   Schwere (Standard)  → Torten aus combined_cluster.pmtiles, alle Unfälle;
-//   eine Beteiligung    → Kreise aus cluster_modes.pmtiles: Größe = Zahl der Unfälle mit
+//   Schwere (Standard)  → Torten aus combined_cluster_mlt.pmtiles, alle Unfälle;
+//   eine Beteiligung    → Kreise aus cluster_modes_mlt.pmtiles: Größe = Zahl der Unfälle mit
 //                         dieser Beteiligung, Farbe = ihr Anteil (js/map/clusterModes.js);
 //   Trend               → Kreise: Farbe = Veränderung 2024/25 gegenüber 2022/23, Deckkraft =
 //                         wie belastbar sie ist.

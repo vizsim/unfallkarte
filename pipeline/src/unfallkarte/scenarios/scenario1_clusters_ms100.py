@@ -23,7 +23,7 @@ from .base import ScenarioContext
 
 NAME = "scenario1"
 DESCRIPTION = "Unfall-Cluster auf Tempo-100-Straßen (DBSCAN eps=50, min_samples=3)"
-OUTPUT = "scenarios/scenario1_cluster_accidents_ms100.pmtiles"
+OUTPUT = "scenarios/scenario1_cluster_accidents_ms100_mlt.pmtiles"
 
 ROAD_BUFFER_M = 10
 HULL_BUFFER_M = 10

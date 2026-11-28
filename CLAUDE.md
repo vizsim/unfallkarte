@@ -140,7 +140,10 @@ wird direkt mit pyogrio gelesen, das GDAL mitbringt.)
   Lärm/OBS/HVS sind in die Pipeline migriert.
 - **MLT-Ebenen:** `encoding: mlt` + Dateiname `*_mlt.pmtiles` in `sources.yaml` (pytest prüft
   beides zusammen), gebaut per `tile_format: mlt` (Profil bzw. `osm.yaml`). Das Frontend nimmt
-  das Format aus dem Manifest. Formatwechsel ausrollen IMMER so: (0) neue Dateien mit dem ALTEN
+  das Format aus dem Manifest — außer bei den Unfall-Quellen samt Clustern (`ACCIDENT_SOURCES`,
+  Datei + `encoding` im Code; Unit-Test hält sie gegen sources.yaml). Ebenen aus mehreren Teilen
+  (Cluster, Szenarien): alle Teile EIN Format; MLT fügt `mlt_join.py` zusammen, `manby join`
+  kann kein MLT. Formatwechsel ausrollen IMMER so: (0) neue Dateien mit dem ALTEN
   Manifest hochladen, (1) Frontend pushen, (2) frühestens 10 min später (Pages-Cache) Manifest
   neu + `deploy`, (3) Golden-Snapshot fürs neue Manifest pushen (er hält Datei + Format jeder
   Quelle fest, die CI liest das Manifest von B2). Sonst liest eine alte Seite MLT als MVT oder

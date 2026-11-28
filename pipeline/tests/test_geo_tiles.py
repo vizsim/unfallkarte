@@ -132,8 +132,9 @@ def test_cluster_modes_geojson_is_sparse_with_bitmask(tmp_path) -> None:
 
 
 def test_cluster_modes_build_accumulates_every_field(tmp_path, monkeypatch, capsys) -> None:
-    """Jedes vorkommende Feld wird summiert UND überlebt die Attribut-Diät; tile-join ohne
-    500-KB-Grenze (sonst fallen dicke Übersichts-Kacheln stumm weg)."""
+    """Jedes vorkommende Feld wird summiert UND überlebt die Attribut-Diät; der Join lässt keine
+    Kachel weg (MLT: mlt_join kennt keine Grenze; MVT: tile-join mit --no-tile-size-limit, sonst
+    fallen dicke Übersichts-Kacheln > 500 KB stumm weg)."""
     from unfallkarte.config import Paths
 
     monkeypatch.setattr(tiles, "write_cluster_modes_geojson",
@@ -147,7 +148,12 @@ def test_cluster_modes_build_accumulates_every_field(tmp_path, monkeypatch, caps
     for field in ("UTYP1__2", "BET__3"):
         assert f"--accumulate-attribute={field}:sum" in out and f"-y {field}" in out
     assert "--cluster-distance=25" in out and "--cluster-distance=10" in out
-    assert f"{' '.join(tiles._tiler('join'))} --force -o" in out and "--no-tile-size-limit" in out
+    build = tiles.load_yaml("tiles.yaml")["accidents_build"]
+    if tiles.tile_format(build["cluster_profiles"]) == "mlt":
+        assert out.count("--tile-format=mlt") == 2 and "] mlt_join -o " in out
+    else:
+        assert f"{' '.join(tiles._tiler('join'))} --force -o" in out
+        assert "--no-tile-size-limit" in out
 
 
 def test_tiler_switch_builds_tool_commands(tmp_path, monkeypatch, capsys) -> None:

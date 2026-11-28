@@ -1,5 +1,5 @@
 // Cluster-Ansicht wählbar (Chips im Cluster-Block, js/map/clusterView.js + clusterModes.js):
-//   Schwere (Standard) → Torten; eine Beteiligung → Kreise aus cluster_modes.pmtiles
+//   Schwere (Standard) → Torten; eine Beteiligung → Kreise aus cluster_modes_mlt.pmtiles
 //   (Größe = Zahl der Unfälle mit ihr, Farbe = ihr Anteil). Die Quelle entsteht lazy.
 import { test, expect } from "@playwright/test";
 import { openMap, jumpTo, hoverAt, popups, waitForBusiestPoint, expectNoErrors } from "./helpers.js";
@@ -23,7 +23,8 @@ test("Chip Fahrrad: Kreise statt Torten, Quelle erst dann, Punkte nach Beteiligu
   await jumpTo(page, BERLIN, 9);
 
   expect(await page.evaluate(() => !!window.map.getSource("accidents-cluster-modes")), "Quelle beim Start").toBe(false);
-  expect(requests.some((u) => u.includes("cluster_modes.pmtiles")), "Start lädt cluster_modes.pmtiles").toBe(false);
+  // Teilstring ohne Endung: trifft jeden Dateinamen der Merkmals-Cluster (seit MLT cluster_modes_mlt.pmtiles)
+  expect(requests.some((u) => u.includes("accidents/cluster_modes")), "Start lädt die Merkmals-Cluster").toBe(false);
   expect(await vis(page, PIES)).toEqual(["visible", "visible"]);
   expect(await legendView(page)).toBe("pie");
 
@@ -84,7 +85,7 @@ test("Link stellt die Ansicht wieder her (ohne die Punktfarbe zu überschreiben)
   expect(errors).toEqual([]);
 });
 
-test("Vertrag cluster_modes.pmtiles: Layer + Felder, und die Bundesschnitte stimmen mit den Kacheln", async ({ page }) => {
+test("Vertrag cluster_modes_mlt.pmtiles: Layer + Felder, und die Bundesschnitte stimmen mit den Kacheln", async ({ page }) => {
   const errors = await openMap(page);
   await jumpTo(page, [10.4, 51.1], 6);   // ganz Deutschland im Bild: z6-Kacheln decken alles ab
   await chip(page, "IstRad").click();

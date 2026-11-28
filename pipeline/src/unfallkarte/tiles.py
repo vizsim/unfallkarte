@@ -15,6 +15,7 @@ from pathlib import Path
 from shutil import which
 from typing import Any
 
+from unfallkarte import mlt_join
 from unfallkarte.config import get_paths, load_yaml
 
 _CFG = "tiles.yaml"
@@ -131,15 +132,38 @@ def tippecanoe(
     return output_path
 
 
+def tile_format(profile_names: list[str]) -> str:
+    """Gemeinsames Kachelformat der Teile eines Joins ("mvt"/"mlt"); gemischt = Fehler."""
+    fmts = {_profiles()[p].get("tile_format", "mvt") for p in profile_names}
+    if len(fmts) != 1:
+        raise ValueError(f"Profile {profile_names}: Teile in verschiedenen Formaten {sorted(fmts)}")
+    return fmts.pop()
+
+
 def tile_join(
     output_path: Path,
     inputs: list[Path],
     *,
+    fmt: str = "mvt",
     no_tile_size_limit: bool = False,
     dry_run: bool = False,
 ) -> Path:
-    """`no_tile_size_limit`: tile-join überspringt Kacheln > 500 KB sonst STUMM."""
+    """`no_tile_size_limit`: tile-join überspringt Kacheln > 500 KB sonst STUMM.
+
+    `fmt="mlt"`: eigenes Zusammenfügen (mlt_join.py) statt manby join, das (0.2.11) keine
+    MLT-Teile liest; das lässt nie Kacheln weg.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "mlt":
+        printable = f"mlt_join -o {output_path} " + " ".join(str(p) for p in inputs)
+        tool = _tiler("tile")[0]  # ohne manby gibt es keine Teile — wie _run nur ausgeben
+        if dry_run or which(tool) is None:
+            print(f"  [{'dry-run' if dry_run else f'{tool!r} nicht installiert'}] {printable}")
+            return output_path
+        print(f"  $ {printable}")
+        return mlt_join.join(output_path, inputs)
+    if not dry_run and any(p.exists() and mlt_join.tile_type(p).name == "MLT" for p in inputs):
+        raise ValueError(f"{output_path.name}: MLT-Teile, aber fmt={fmt!r}")
     cmd = [*_tiler("join"), "--force", "-o", str(output_path)]
     if no_tile_size_limit:
         cmd.append("--no-tile-size-limit")
@@ -229,7 +253,8 @@ def build_cluster_modes(parquet: Path, *, dry_run: bool = False) -> Path:
         tippecanoe(prof, src, part, overrides=overrides, dry_run=dry_run)
         parts.append(part)
     out = tile_join(paths.out("accidents") / cfg["cluster_modes_output"], parts,
-                    no_tile_size_limit=True, dry_run=dry_run)
+                    fmt=tile_format(cfg["cluster_profiles"]), no_tile_size_limit=True,
+                    dry_run=dry_run)
     if not dry_run:
         for part in parts:
             part.unlink(missing_ok=True)
@@ -271,7 +296,8 @@ def build_multi_layer(
         part = output.with_name(f"{output.stem}_tmp{i}.pmtiles")
         tippecanoe(profile, fgb, part, layer_override=layer_name, dry_run=dry_run)
         tmp_parts.append(part)
-    result = tile_join(output, tmp_parts, dry_run=dry_run)
+    fmt = tile_format([profile for _, _, profile in layers])
+    result = tile_join(output, tmp_parts, fmt=fmt, dry_run=dry_run)
     if not dry_run:  # Zwischen-PMTiles entfernen (sollen nicht ins Deploy)
         for part in tmp_parts:
             part.unlink(missing_ok=True)
@@ -301,7 +327,8 @@ def build_accident_tiles(parquet: Path, *, dry_run: bool = False) -> dict[str, P
         part = raw / f"_tmp_{prof}.pmtiles"
         tippecanoe(prof, grouped, part, dry_run=dry_run)
         tmp_parts.append(part)
-    combined = tile_join(out_dir / cfg["cluster_output"], tmp_parts, dry_run=dry_run)
+    combined = tile_join(out_dir / cfg["cluster_output"], tmp_parts,
+                         fmt=tile_format(cfg["cluster_profiles"]), dry_run=dry_run)
     if not dry_run:  # Zwischen-Cluster-PMTiles entfernen
         for part in tmp_parts:
             part.unlink(missing_ok=True)

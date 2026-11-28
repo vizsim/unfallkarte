@@ -22,6 +22,7 @@ dependencies = [
     "networkx>=3.6.1",
     "openpyxl>=3.1.5",
     "manby==0.2.11",
+    "pmtiles==3.8.1",
 ]
 
 [project.scripts]

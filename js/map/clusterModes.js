@@ -9,7 +9,7 @@
 // (Fuß um 9 %, Rad um 31 %): feste Prozentstufen machten die eine Karte fast weiß, die andere
 // fast einfarbig dunkel. Gemessen und begründet in docs/DONE.md (Cluster nach Beteiligung).
 //
-// Daten: cluster_modes.pmtiles (pipeline/config/tiles.yaml, `cluster_modes_*`) — Beteiligung als
+// Daten: cluster_modes_mlt.pmtiles (pipeline/config/tiles.yaml, `cluster_modes_*`) — Beteiligung als
 // Bitmaske „BET__<maske>" (Bits wie BET_BITS), dazu „UKATEGORIE__1..3" für die Gesamtzahl. Ein
 // Cluster trägt nur, was in ihm vorkommt (fehlend = 0).
 //
@@ -119,7 +119,7 @@ export function clusterFocusStyle(focus) {
 // Trend: nehmen die Unfälle zu oder ab? Verglichen wird 2024/25 mit 2022/23 — nicht früher:
 // erst ab 2020 sind alle Länder im Unfallatlas (NRW/Thüringen ab 2019, Berlin ab 2018, MV ab
 // 2020; ein Vergleich ab 2017 zeigte dort vor allem den Datenbeginn), und 2020/21 waren
-// Corona-Jahre mit deutlich weniger Unfällen. Felder: „UJAHR__<jahr>" aus cluster_modes.pmtiles.
+// Corona-Jahre mit deutlich weniger Unfällen. Felder: „UJAHR__<jahr>" aus cluster_modes_mlt.pmtiles.
 //
 // Zwei Jahre gegen zwei sind bei kleinen Clustern meist Zufall (gemessen: bei 95 % Sicherheit
 // blieben 87–97 % der Cluster ohne deutlichen Trend). Darum zeigt die FARBE nur die Richtung

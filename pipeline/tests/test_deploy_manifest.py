@@ -31,3 +31,25 @@ def test_deploy_dry_run_masks_secrets(capsys) -> None:
     assert "b2://test-bucket" in out
     # Keys dürfen nie im Klartext auftauchen
     assert "authorize <KEY_ID> ***" in out
+
+
+def test_harvest_vintage_follows_the_raw_fetch_not_the_tiles(tmp_path, monkeypatch) -> None:
+    # Telraam/OBS: Stand = Abruf der Rohdaten. Ein Neubau der Kacheln (z. B. als MLT unter neuem
+    # Namen) aus denselben Rohdaten darf den Stand nicht verschieben.
+    import os
+    from datetime import datetime
+
+    from unfallkarte.config import Paths
+
+    monkeypatch.setattr(manifest, "get_paths", lambda: Paths(root=tmp_path))
+    paths = Paths(root=tmp_path)
+    june = datetime(2026, 6, 11, 19, 5).timestamp()
+    for folder, name in (("telraam", "traffic_agg.json"), ("obs", "portal_x.geojson")):
+        f = paths.raw / folder / name
+        f.parent.mkdir(parents=True)
+        f.write_text("{}")
+        os.utime(f, (june, june))
+    (paths.raw / "obs" / "obs_points.fgb").write_text("")  # Bau-Zwischenstand, zählt nicht
+    assert manifest._telraam_vintage() == "2026-06-11"
+    assert manifest._obs_vintage() == "2026-06-11"
+    assert manifest._resolve_date("obs", "obs") == "2026-06-11"

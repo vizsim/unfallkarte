@@ -19,7 +19,7 @@ from .base import ScenarioContext
 
 NAME = "scenario2"
 DESCRIPTION = "Unfälle nahe Schulen (50 m Buffer, > 2 Rad/Fuß-Unfälle ab 2020)"
-OUTPUT = "scenarios/scenario2_accidents_close2schools.pmtiles"
+OUTPUT = "scenarios/scenario2_accidents_close2schools_mlt.pmtiles"
 
 MIN_YEAR = 2020  # ab 2020 bundesweit einheitlich erfasst; alle Folgejahre inkl. (2025, …)
 BUFFER_M = 50

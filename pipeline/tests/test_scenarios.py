@@ -15,7 +15,9 @@ from unfallkarte.scenarios.scenario3_tempo30_continuous import run as run_scenar
 from unfallkarte.scenarios.scenario6_schools_tempo50 import run as run_scenario6
 from unfallkarte.scenarios.scenario8_schools_noise import run as run_scenario8
 
-JOIN = " ".join(tiles._tiler("join"))  # manby join bzw. tile-join (tiles.yaml `tiler`)
+# Szenarien als MLT (tiles.yaml) fügt mlt_join zusammen, als MVT manby join bzw. tile-join (`tiler`)
+MLT = tiles.tile_format(["scenario_points", "scenario_polys"]) == "mlt"
+JOIN = "] mlt_join -o " if MLT else " ".join(tiles._tiler("join"))
 
 
 def _write_inputs(tmp_path):
@@ -69,6 +71,7 @@ def test_scenario2_counts_and_outputs(tmp_path, capsys):
     assert "scenario2-points" in out
     assert "scenario2-polys" in out
     assert JOIN in out
+    assert out.count("--tile-format=mlt") == (2 if MLT else 0)  # beide Teile im Format des Joins
 
 
 def _write_sc6_inputs(tmp_path):

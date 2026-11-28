@@ -6531,7 +6531,8 @@
  ],
  "sources": {
   "accidents-cluster": {
-   "file": "accidents/combined_cluster.pmtiles",
+   "encoding": "mlt",
+   "file": "accidents/combined_cluster_mlt.pmtiles",
    "type": "vector"
   },
   "accidents_single": {

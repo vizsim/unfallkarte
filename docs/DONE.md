@@ -343,6 +343,39 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **Cluster und Szenarien als MLT** (2026-11-28, Stufe 3b) — `manby join` 0.2.11 liest keine
+      MLT-Teile („PBF decoding error"; 0.2.12 vom selben Tag kann es auch nicht und hebt mlt-core
+      an → manby bleibt auf 0.2.11). Darum **`pipeline/src/unfallkarte/mlt_join.py`**: vereinigt die
+      Kachelmengen der Teile und hängt dort, wo sich ihre Zooms überlappen (Szenarien z14), die
+      entpackten MLT-Bytes aneinander — ein MLT-Tile ist eine Folge eigenständiger Layer. Gleicher
+      Layer in zwei Teilen = Abbruch; nach dem Schreiben liest es jede Kachel zur Gegenprobe zurück.
+      PMTiles lesen/schreiben über das Paket `pmtiles` (Protomaps, BSD-3, exakt 3.8.1). `tile_join`
+      wählt den Weg nach dem Format der Profile (`tile_format()`: alle Teile EIN Format, sonst
+      Fehler; MLT-Teile in den MVT-Join = Fehler). `tile_format: mlt` in `clusters_6_8/9_11` und
+      `scenario_points/polys`; neue Namen `combined_cluster_mlt`, `cluster_modes_mlt`,
+      `scenario<N>_…_mlt.pmtiles`. **Frontend:** die beiden Cluster-Quellen stehen im Code
+      (`ACCIDENT_SOURCES`/`LAZY_…`, Datei + `encoding`) — sie schalten mit dem Frontend-Push um, die
+      Szenarien mit dem Manifest. Der Unit-Test hält jetzt auch `encoding` gegen sources.yaml (vorher
+      nur den Dateinamen); `cluster-modes.spec.js` prüfte „Start lädt die Merkmals-Cluster nicht"
+      über den Dateinamen und wäre mit dem neuen Namen still immer grün gewesen.
+      **Geprüft:** alle 8 Archive (176.901 Kacheln) MLT-Join gegen `manby join` der MVT-Teile
+      (`diff-archives.mjs`): dekodiert gleich, `vector_layers` gleich. Abweichend nur die Bounds im
+      Kopf um Meter (tile-join zählt sie aus den quantisierten Kacheln neu, mlt_join vereinigt die
+      der Teile = Datenränder wie bei einer direkt gebauten Datei) und die Layer-Reihenfolge in den
+      z14-Kacheln (zählt nicht). Die Szenarien danach echt über `scenario run-all` gebaut (18,5 min)
+      — Kachel für Kachel gleich den geprüften Harness-Ausgaben.
+      **Gewinn** (Archiv; Viewport 3×3 gzip -6, `compare.mjs --zooms=`): Cluster 7,0 → 5,5 MB,
+      z7 −47 %, z9 −24 … −30 %, z11 −21 … −26 %; Merkmals-Cluster 20,5 → 14,1 MB, z7 −51 %,
+      z9 −36 … −47 %, z11 −21 … −42 %. Szenarien bei z10/12 (Punkte): Sc9 −17 … −42 %, Sc1 −8 … −41 %,
+      Sc2 −13 … −29 %, Sc8 −11 … −28 %, Sc6 −11 … −24 %, Sc3 −3 … −17 %; bei z14/15 (Polygone) Sc9
+      −8 … −22 %, die übrigen −14 … +6 % auf Ansichten von 0–9 KB. Archive zusammen 87,4 → 73,3 MB.
+      Dekodieren (Berlin, Node): Cluster 0,3 → 0,5 ms, Merkmals-Cluster z11 1,5 → 4,9 ms (dreimal so
+      lange, aber ~75 KB weniger je Stadtansicht), Szenarien überall < 1 ms. Anders als beim Lärm
+      kein Fall, in dem MLT spürbar schadet → alle sechs Szenarien über die gemeinsamen Profile.
+      Nebenbei: der Datenstand von Telraam und OBS im Manifest kam aus der mtime der Kachel-Datei
+      unter dem ALTEN Namen (seit 3a `_mlt`) — nach dem nächsten Abruf wäre er auf Juni 2026 stehen
+      geblieben. Jetzt Abrufzeit der Rohdaten (`raw/telraam/*.json`, `raw/obs/portal_*.geojson`),
+      heute dieselben Daten (09.06. / 11.06.), Test dazu.
 - [x] **Sieben Kontext-Ebenen als MLT** (2026-11-28, Stufe 3a) — movebis, OBS, Spielplätze, Zensus
       100 m + 1 km, Telraam, Gesundheit: `tile_format: mlt` (Profil bzw. `osm.yaml` je Layer, weil
       sich OSM-Layer ein Profil teilen), `file: *_mlt.pmtiles` + `encoding: mlt` in `sources.yaml`.

@@ -40,7 +40,7 @@ export function pieImageExpression() {
     ["to-string", percent(FIELDS[1])]];
 }
 
-/** Summe aus den Rohfeldern (combined_cluster trägt alle drei, auch 0). */
+/** Summe aus den Rohfeldern (combined_cluster_mlt trägt alle drei, auch 0). */
 const RAW_TOTAL = ["+", ...FIELDS.map((f) => ["get", f])];
 
 /** icon-size: wächst mit der Zahl der Unfälle im Cluster. */

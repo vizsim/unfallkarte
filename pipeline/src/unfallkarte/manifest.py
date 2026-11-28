@@ -33,16 +33,26 @@ def _osm_vintage() -> str | None:
     return osm.data_date(get_paths().raw / "osm" / cfg["pbf"])
 
 
+def _fetched(folder: str, pattern: str) -> str | None:
+    """Datenstand = Abrufzeit der Rohdaten (jüngste passende Datei in data/raw/<folder>/).
+
+    Bewusst nicht die Kachel-Datei: deren Name wechselt mit dem Format (`_mlt`), und ein Neubau
+    der Kacheln aus denselben Rohdaten machte den Stand sonst jünger, als die Daten sind.
+    """
+    files = list((get_paths().raw / folder).glob(pattern))
+    if not files:
+        return None
+    return date.fromtimestamp(max(f.stat().st_mtime for f in files)).isoformat()
+
+
 def _telraam_vintage() -> str | None:
-    """Datenstand = Build-Zeit des Telraam-PMTiles (Segment-Standorte ändern sich selten)."""
-    f = get_paths().out("telraam") / "telraam_segments.pmtiles"
-    return date.fromtimestamp(f.stat().st_mtime).isoformat() if f.exists() else None
+    """Telraam: Segmente, Snapshot und 2-Wochen-Zählung (`telraam fetch` bzw. `build --refresh`)."""
+    return _fetched("telraam", "*.json")
 
 
 def _obs_vintage() -> str | None:
-    """Datenstand = Harvest-/Build-Zeit des OBS-PMTiles (Portale liefern laufend neu)."""
-    f = get_paths().out("obs") / "obs_data.pmtiles"
-    return date.fromtimestamp(f.stat().st_mtime).isoformat() if f.exists() else None
+    """OBS: Abruf der Portale (`obs fetch`, eine portal_*.geojson je Portal)."""
+    return _fetched("obs", "portal_*.geojson")
 
 
 def _resolve_date(dataset_id: str, date_spec: Any) -> str | None:

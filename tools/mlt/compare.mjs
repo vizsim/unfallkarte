@@ -1,12 +1,12 @@
 // compare.mjs — MVT- und MLT-Archiv DERSELBEN Kacheln vergleichen (docs/MLT_EVALUATION.md).
 //
-//   node tools/mlt/compare.mjs <mvt.pmtiles> <mlt.pmtiles>
+//   node tools/mlt/compare.mjs <mvt.pmtiles> <mlt.pmtiles> [--zooms=11,12] [--decode-zoom=11]
 //
 // - Archivgröße gesamt und je Zoomstufe (wie gespeichert).
-// - Viewport-Bytes: 3×3-Kachelblock um vier Orte bei z11/z12, beide Seiten einheitlich mit
+// - Viewport-Bytes: 3×3-Kachelblock um vier Orte bei z11/z12 (`--zooms`), beide Seiten einheitlich mit
 //   gzip -6 nachkomprimiert — so zählt das Format, nicht die gzip-Stufe des Erzeugers.
 //   Entscheidungsregel aus der Evaluation: weiter bei ≥ 30 % weniger in den Städten.
-// - Dekodierzeit der Kachel um Berlin-Mitte z11 in Node (ohne gunzip): MVT vollständig
+// - Dekodierzeit der Kachel um Berlin-Mitte z11 (`--decode-zoom`) in Node (ohne gunzip): MVT vollständig
 //   (Geometrie + Attribute je Feature) gegen MLT (decodeTile + getFeatures). Median aus 40 nach
 //   10 Aufwärmläufen. Laptop-Node, kein Handy-Browser — ein Stellvertreter, keine Messung im Worker.
 import { gzipSync } from "node:zlib";
@@ -14,7 +14,11 @@ import { decodeMvt, decodeTile, readArchive } from "./lib.mjs";
 
 const { zxyToTileId, tileIdToZxy } = await import("pmtiles");
 
-const [mvtPath, mltPath] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const opt = (name, fallback) => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const [mvtPath, mltPath] = args.filter((a) => !a.startsWith("--"));
+const ZOOMS = opt("zooms", "11,12").split(",").map(Number);
+const DECODE_ZOOM = Number(opt("decode-zoom", "11"));
 if (!mvtPath || !mltPath) {
   console.error("Aufruf: node tools/mlt/compare.mjs <mvt.pmtiles> <mlt.pmtiles>");
   process.exit(2);
@@ -57,7 +61,7 @@ const [la, lb] = [lookup(A), lookup(B)];
 const gz6 = (ar, e) => gzipSync(ar.tile(e), { level: 6 }).length;
 console.log("| Viewport 3×3 (gzip -6) | MVT | MLT | Δ |\n|---|---|---|---|");
 for (const [name, [lon, lat]] of Object.entries(PLACES)) {
-  for (const z of [11, 12]) {
+  for (const z of ZOOMS) {
     const [cx, cy] = tileXY(lon, lat, z);
     let a = 0;
     let b = 0;
@@ -66,13 +70,13 @@ for (const [name, [lon, lat]] of Object.entries(PLACES)) {
       if (la.has(id)) a += gz6(A, la.get(id));
       if (lb.has(id)) b += gz6(B, lb.get(id));
     }
-    console.log(`| ${name} z${z} | ${kb(a)} | ${kb(b)} | **${pct(a, b)}** |`);
+    if (a + b) console.log(`| ${name} z${z} | ${kb(a)} | ${kb(b)} | **${pct(a, b)}** |`);
   }
 }
 
-// ---- Dekodierzeit Berlin-Mitte z11
-const [bx, by] = tileXY(...PLACES["Berlin-Mitte"], 11);
-const id = zxyToTileId(11, bx, by);
+// ---- Dekodierzeit Berlin-Mitte
+const [bx, by] = tileXY(...PLACES["Berlin-Mitte"], DECODE_ZOOM);
+const id = zxyToTileId(DECODE_ZOOM, bx, by);
 const mvtBytes = A.tile(la.get(id));
 const mltBytes = new Uint8Array(B.tile(lb.get(id)));
 const median = (f) => {
@@ -88,7 +92,7 @@ const median = (f) => {
 let n = 0;
 const tMvt = median(() => { n = decodeMvt(mvtBytes); });
 const tMlt = median(() => { decodeTile(mltBytes).forEach((t) => t.getFeatures()); });
-console.log(`\nDekodieren Berlin-Mitte z11 (${n} Features, roh ${kb(mvtBytes.length)} MVT / ${kb(mltBytes.length)} MLT): `
-  + `MVT ${tMvt.toFixed(0)} ms, MLT ${tMlt.toFixed(0)} ms (Median aus 40, Node)`);
+console.log(`\nDekodieren Berlin-Mitte z${DECODE_ZOOM} (${n} Features, roh ${kb(mvtBytes.length)} MVT / ${kb(mltBytes.length)} MLT): `
+  + `MVT ${tMvt.toFixed(1)} ms, MLT ${tMlt.toFixed(1)} ms (Median aus 40, Node)`);
 A.close();
 B.close();

@@ -54,6 +54,9 @@ profiles:
   # trotzdem in jedem Feature. Die Jahresfilter greifen auf Clustern ohnehin nicht,
   # `include` macht das jetzt explizit.
   clusters_6_8:
+    # MLT seit 2026-11-28 (Stufe 3b, DONE.md); beide Cluster-Profile im selben Format (ein Join).
+    # Zusammengefügt von mlt_join.py — `manby join` 0.2.11 kann kein MLT.
+    tile_format: mlt
     layer: clusters_6_8
     minzoom: 6
     maxzoom: 8
@@ -73,6 +76,7 @@ profiles:
 
   # Cluster Zoom 9-11 (include: wie clusters_6_8, siehe dort)
   clusters_9_11:
+    tile_format: mlt   # wie clusters_6_8
     layer: clusters_9_11
     minzoom: 9
     maxzoom: 11
@@ -247,7 +251,11 @@ profiles:
 
   # --- Szenarien (Phase 3): Dual-Layer (Punkte niedrig-zoom, Polygone hoch-zoom) ---
   # Layer-Name je Szenario via layer_override (z.B. scenario2-points/-polys).
+  # MLT seit 2026-11-28 (Stufe 3b, DONE.md) für alle Szenarien: Punkte (z10–12) −11 … −42 %, Polygone
+  # bei z14/15 etwa gleich (±6 % auf Ansichten von 0–1 KB), Dekodieren überall < 1 ms. Beide Profile im
+  # selben Format (ein Join, mlt_join.py); Ausgabename je Szenario mit `_mlt` (OUTPUT im Modul).
   scenario_points:
+    tile_format: mlt
     minzoom: 6
     maxzoom: 14
     drop_rate: 0
@@ -257,6 +265,7 @@ profiles:
     force_feature_limit: true
 
   scenario_polys:
+    tile_format: mlt
     minzoom: 14
     maxzoom: 15
     no_feature_limit: true
@@ -264,22 +273,22 @@ profiles:
     force_feature_limit: true
 accidents_build:
   grouped_geojson: "accidents_grouped.geojson.gz"   # Zwischenstand in data/raw/accidents/
-  # Einzel-Unfälle als MLT (Profil accidents_single, `tile_format: mlt` — manby schreibt direkt
-  # MapLibre Tiles, docs/MLT_EVALUATION.md). Der Name trägt `_mlt`, weil eine noch gecachte alte
-  # Seite MLT-Kacheln sonst als MVT läse. Frontend-Vertrag: derselbe Name steht in sources.yaml
-  # und ACCIDENT_SOURCES (js/mapdata/resolveSources.js, `encoding: "mlt"`).
+  # Einzel-Unfälle und Cluster als MLT (`tile_format: mlt` in den Profilen — manby schreibt direkt
+  # MapLibre Tiles, docs/MLT_EVALUATION.md). Die Namen tragen `_mlt`, weil eine noch gecachte alte
+  # Seite MLT-Kacheln sonst als MVT läse. Frontend-Vertrag: dieselben Namen stehen in sources.yaml
+  # und (LAZY_)ACCIDENT_SOURCES (js/mapdata/resolveSources.js, `encoding: "mlt"`).
   single_output: "accidents_single_mlt.pmtiles"
-  cluster_output: "combined_cluster.pmtiles"
+  cluster_output: "combined_cluster_mlt.pmtiles"
   cluster_profiles: ["clusters_6_8", "clusters_9_11"]
   # Cluster für die Merkmals-Ansichten (Unfalltyp, Unfallart, Jahr, Beteiligung): EIGENE Datei, die
-  # das Frontend erst lädt, wenn jemand nach einem dieser Merkmale färbt — combined_cluster.pmtiles
+  # das Frontend erst lädt, wenn jemand nach einem dieser Merkmale färbt — combined_cluster_mlt.pmtiles
   # (nur Schwere) bleibt für den Start schlank. Gleiche Cluster-Profile wie oben. Jeder Unfall trägt
   # NUR seine eigenen Merkmale als „<SPALTE>__<wert>": 1 (dünn besetzt); tippecanoe summiert je
   # Cluster und überspringt fehlende Felder, ein Cluster trägt also nur, was in ihm vorkommt.
   # Beteiligung als Bitmaske „BET__<maske>" (Bits in der Reihenfolge von `beteiligung_bits`), damit
   # „Rad ODER Fuß" exakt zählbar ist wie im Punktfilter. Feldnamen + Bitreihenfolge = Vertrag mit
   # js/map/clusterModes.js.
-  cluster_modes_output: "cluster_modes.pmtiles"
+  cluster_modes_output: "cluster_modes_mlt.pmtiles"
   cluster_modes_geojson: "accidents_cluster_modes.geojsonl.gz"   # Zwischenstand in data/raw/accidents/
   cluster_modes_columns: ["UKATEGORIE", "UTYP1", "UART", "UJAHR"]
   beteiligung_bits: ["IstRad", "IstPKW", "IstFuss", "IstKrad", "IstGkfz", "IstSonstig"]

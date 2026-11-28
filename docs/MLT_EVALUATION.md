@@ -318,11 +318,12 @@ Die Schritte 1b, 2 und 3 aus der Planung sind erledigt (siehe oben). Offen:
    (MVT und MLT, MLT mit dem Browser-Decoder, alle Attribute `number`), gzip -6 aller Kacheln
    −41 %, 5,6 → 1,8 s. Plan in TODO.md („MLT-Nacharbeiten / manby"). Stufe 1 (manby baut
    alle Ebenen, weiter MVT) seit 2026-11-28: alle 24 Archive geprüft, Ergebnis in DONE.md.
-3. **Cluster-Datei** (`combined_cluster.pmtiles`) genauso umstellen — kleiner (7 MB), Gewinn
-   entsprechend geringer. Stand 2026-11-28: `manby join` 0.2.11 fügt keine MLT-Teile zusammen
-   (TODO, Stufe 3b). Sieben Einzel-Ebenen (movebis, OBS, Spielplätze, Zensus, Telraam,
-   Gesundheit) sind MLT (Stufe 3a); Lärm und Uber bleiben MVT — MLT war dort größer bzw. deutlich
-   langsamer beim Dekodieren (DONE.md).
+3. ~~**Cluster-Datei**~~ — erledigt 2026-11-28 (Stufe 3b): beide Cluster-Dateien und alle sechs
+   Szenarien sind MLT, zusammengefügt von `pipeline/src/unfallkarte/mlt_join.py`, weil
+   `manby join` 0.2.11 keine MLT-Teile liest. Cluster 7,0 → 5,5 MB (Übersicht z7 −47 %),
+   Merkmals-Cluster 20,5 → 14,1 MB. Sieben Einzel-Ebenen (movebis, OBS, Spielplätze, Zensus,
+   Telraam, Gesundheit) sind MLT seit Stufe 3a; Lärm und Uber bleiben MVT — MLT war dort größer
+   bzw. deutlich langsamer beim Dekodieren (DONE.md). Offen nur die fremd gelesenen Ebenen (TODO).
 4. Optional: **Upstream-Issue bei freestiler** (INT_32-Spalten, gzip-Stufe, Puffer-Option).
 
 Entscheidungsregel aus der Planung war ≥ 30 % weniger gzip-Viewport-Bytes in den Städten;
@@ -335,7 +336,8 @@ Umwandlung ist vollständig geprüft, und ein besserer Encoder bleibt ein reiner
 Seit 2026-11-28 (manby): `uv --directory pipeline run unfallkarte accidents tiles <parquet>` schreibt
 die MLT direkt; prüfen mit `node tools/tiles/diff-archives.mjs <alt> <neu>` (dekodiert, auch MVT gegen
 MLT; `--mlt-decoder=…` für einen fremden Decoder wie den von routing_bulk) und
-`node tools/mlt/compare.mjs <mvt> <mlt>` (Größen, Viewport, Dekodierzeit).
+`node tools/mlt/compare.mjs <mvt> <mlt>` (Größen, Viewport, Dekodierzeit; andere Zoomstufen mit
+`--zooms=7,9,11 --decode-zoom=8`, etwa für Cluster oder Szenario-Polygone).
 
 Schritt 1b/2 (auf `temp/mlt`, historisch): `node tools/mlt/mvt-to-mlt.mjs <mvt> <mlt>` (Datei zuletzt
 in `a5d4f7a`) bzw. `uv --directory pipeline run unfallkarte accidents mlt` (entfernt), dann
