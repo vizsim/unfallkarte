@@ -99,10 +99,9 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
       `relation/…` (Sc6-OSM-Link, Report-Einstieg aus Sc2/6/8 findet die Einrichtung sonst nicht).
 - [ ] **R14 — Sc9 an `report/uko_rules.json`** anbinden (Kriterien je Land wie im Report).
 - [ ] **R15 — Straßenzug** (`sel=s:`), Radinfrastruktur (TILDA) im Report.
-- [ ] **R17 — Gebiet und Gemeinde ausrollen** (gebaut auf `temp/analyse-gebiet`, DONE.md): vor dem
-      Merge `admin/municipalities.pmtiles` + die 10.974 JSONs und das Manifest mit dem Eintrag
-      `municipalities` nach B2 (`unfallkarte deploy`; die CI testet die Gemeinde gegen B2), dann
-      `npx playwright test golden` prüfen. Danach: Kontext aus Kacheln für kleine Gebiete
+- [ ] **R17 — Gebiet und Gemeinde ausrollen** (gebaut auf `temp/analyse-gebiet`, DONE.md): Gemeinde-
+      Dateien und Manifest liegen seit 2026-11-28 auf B2 (`admin/`, 10.974 JSONs + PMTiles; analysis,
+      report-area, report, golden gegen B2 grün) — offen nur noch der Merge nach main. Danach: Kontext aus Kacheln für kleine Gebiete
       (Straßen-km nach Tempo, Einrichtungen, Sc9-Häufungen), Vergleich Land/Bund/RegioStaR (R8),
       Kreise (`sel=ags:` 5-stellig) und Stadtbezirke (Berlin/Hamburg aus `ags` der Unfalldatei),
       „Gemeinde" im Export-Dialog. Gemeinde-Steckbriefe nach jedem `publish build` neu
