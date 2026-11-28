@@ -343,6 +343,17 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **Daten aufgefrischt** (2026-11-28, auf `temp/manby`, geht mit dessen Ausrollen live) —
+      **OSM** Geofabrik-Snapshot 27.11. statt 04.11. (die Adresse ist nach `/europe/germany/`
+      umgezogen, osm.yaml angepasst): alle 7 OSM-Ebenen und die 6 Szenarien neu, Objekte OSM
+      +0,04 … +0,62 %, Szenarien +0 … +0,16 % (Sc9 hängt nur an den Unfällen, gleich).
+      **Telraam** neu abgerufen: 440 aktive DE-Segmente (vorher 452), 434 mit Zählung (440).
+      **OBS** 12 Portale, 527.403 Punkte (502.184, +5 %); Portal-Suche (Forum, Web) ohne neue
+      Portale, das tote obs.adfc-ac.de aus der Liste (sein letzter Abzug bleibt nur als Beleg).
+      Laufzeiten: `osm fetch` 6 min, `osm build all` 9,5 min, `scenario run-all` 25,7 min (parallel
+      zu Telraam/OBS; allein 18,5), `telraam build --refresh` 13,6 min (1 Anfrage/s), `obs build
+      --refresh` 4,5 min. Web-Suite gegen die neuen Daten mit dem neuen Manifest grün (92 passed,
+      Golden passt zum Snapshot `2ba0270`); `manifest.json` lokal bis zum Ausrollen weiter alt.
 - [x] **Cluster und Szenarien als MLT** (2026-11-28, Stufe 3b) — `manby join` 0.2.11 liest keine
       MLT-Teile („PBF decoding error"; 0.2.12 vom selben Tag kann es auch nicht und hebt mlt-core
       an → manby bleibt auf 0.2.11). Darum **`pipeline/src/unfallkarte/mlt_join.py`**: vereinigt die
