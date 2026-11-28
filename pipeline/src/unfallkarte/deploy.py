@@ -12,8 +12,9 @@ from shutil import which
 
 from unfallkarte.config import get_paths, get_settings
 
-# Nur diese Dateien hochladen; Zwischenstände (PBF/CSV/fgb/gpkg) bleiben lokal.
-_INCLUDE = [r".*\.pmtiles$", r".*manifest\.json$"]
+# Nur diese Dateien hochladen; Zwischenstände (PBF/CSV/fgb/gpkg) bleiben lokal. Dazu die
+# Gemeinde-JSONs der Analyse (admin.py: admin/municipalities/<AGS>.json).
+_INCLUDE = [r".*\.pmtiles$", r".*manifest\.json$", r"admin/municipalities/\d{8}\.json$"]
 # raw/ bleibt ganz lokal, auch seine PMTiles (z. B. die MVT-Eingabe der MLT-Umwandlung).
 # Ein ausgeschlossener Ordner schlägt in b2 jedes --include-regex.
 _EXCLUDE_DIR = r"raw$"

@@ -212,7 +212,9 @@ Ein neues Unfalljahr ist ein YAML-Block in `pipeline/config/accidents.yaml` — 
 Code-Edit. Jahre mit `karte: false` (derzeit 2016) gehen nur in die Veröffentlichung.
 Nach `publish build` aus dem Repo-Wurzelverzeichnis `npm run og` laufen lassen und
 `public/og.png` mitcommitten — sonst nennt die Share-Vorschau weiter die alten Jahre. Kontextlayer analog: `uv run unfallkarte <hvs|laerm|obs|telraam> fetch|build`
-bzw. `movebis build` und `census build` (Zensus aus Archivkopien in `data/raw/census/`).
+bzw. `movebis build` und `census build` (Zensus aus Archivkopien in `data/raw/census/`). Gemeinden
+für die Analyse (BKG VG25 + VG250-EW): `admin fetch && admin build` — nach `publish build`, denn die
+Steckbriefe zählen die Unfälle der veröffentlichten Datei.
 
 Die Kacheln baut [manby](https://github.com/birkskyum/manby) (Rust-Nachbau von tippecanoe, gleiche
 Optionen und Kacheln, 2,7× schneller über alle Ebenen), das `uv sync` mitbringt. System-Binaries

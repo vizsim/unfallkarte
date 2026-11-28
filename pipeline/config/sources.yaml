@@ -162,6 +162,14 @@ datasets:
     attribution: "© Umweltbundesamt-DE (END-Lärmkartierung, Hauptverkehrsstraßen)"
     date: { fixed: "2021" }   # END 4. Runde, Bezugsjahr 2021 (Layer 8100, versionId 2021)
 
+  # --- Gemeinden (BKG) für die Analyse (admin.py, config/admin.yaml). Neben den Kacheln liegt
+  #     je Gemeinde eine JSON unter admin/municipalities/<AGS>.json (deploy lädt sie mit). ---
+  municipalities:
+    file: "admin/municipalities.pmtiles"
+    label: "Gemeinden (Analyse)"
+    attribution: "Gemeindegrenzen © BKG (2026) CC BY 4.0 · Einwohnerzahlen © BKG (2026) dl-de/by-2-0"
+    date: { fixed: "2025-12-31" }   # Gebiets- und Einwohnerstand (VG25, VG250-EW)
+
   # --- Verkehrsmengen SVZ (Producer: eigenes Repo vizsim/svz; hier nur die fertigen
   #     PMTiles gespiegelt). svz_de = Länder-Segmente (Layer `svz`) + Zählstellen-Punkte
   #     (Layer `svz_points`); svz_bast = bundesweiter BASt-Backbone A+B (Layer `bast`).

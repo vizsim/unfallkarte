@@ -1,0 +1,43 @@
+# Gemeinden (BKG) für die Analyse in der Karte und im Report (`unfallkarte admin fetch|build`,
+# src/unfallkarte/admin.py). Ausgabe (Frontend-Vertrag: Dateinamen, Layer, JSON-Felder):
+#   data/admin/municipalities.pmtiles      Layer `municipalities` (ags, name) + `municipality_labels`
+#   data/admin/municipalities/<AGS>.json   Geometrie + Steckbrief je Gemeinde (js/selection/municipalities.js)
+#
+# Warum VG25 und nicht VG250-EW allein (gemessen 2026-11-28, docs/DONE.md): mit VG250 landen
+# 0,76 % der Unfälle in einer anderen Gemeinde, bei 211 Gemeinden ändert sich die Zahl um > 5 %;
+# VG25 trifft den Gemeindeschlüssel des Unfallatlas öfter (97,70 % gegen 97,43 %). VG25 hat aber
+# keine Einwohner → EWZ (und Katasterfläche KFL) aus VG250-EW, verknüpft über den AGS.
+
+stand: "2025-12-31"          # Gebiets- und Einwohnerstand (aktualitaet.txt in beiden ZIPs)
+
+sources:
+  vg25:
+    # Verwaltungsgebiete 1:25 000, Basis-DLM-genau, GF 9 = genau ein Datensatz je Gemeinde.
+    # Seit Produktstand 31.12.2025 frei unter CC BY 4.0. ZIP 325 MB, GPKG 471 MB.
+    url: "https://daten.gdz.bkg.bund.de/produkte/vg/vg25_ebenen/aktuell/vg25.utm32s.gpkg.zip"
+    layers: { gem: vg25_gem, krs: vg25_krs, lan: vg25_lan }
+    gf: 9
+  vg250_ew:
+    # Verwaltungsgebiete 1:250 000 mit Einwohnerzahlen (Destatis, Stand 31.12.) und
+    # Katasterflächen; dl-de/by-2-0. GF 4 = Landfläche mit Struktur (eine Zeile je Gemeinde).
+    url: "https://daten.gdz.bkg.bund.de/produkte/vg/vg250-ew_ebenen_1231/aktuell/vg250-ew_12-31.utm32s.gpkg.ebenen.zip"
+    layers: { gem: vg250_gem }
+    gf: 4
+
+# Vereinfachung als Abdeckung (shapely.coverage_simplify, in EPSG:25832): Nachbargrenzen bleiben
+# deckungsgleich. 2 m: 568 von 2,37 Mio. Unfällen wechseln die Gemeinde, 8,3 statt 10,7 Mio.
+# Stützpunkte (1 m: 432 / 9,2 Mio.; 5 m: 868 / 6,3 Mio.).
+simplify_m: 2
+# Rundung der Ausgabe in Grad (1e-5 ≈ 1 m): so steht die Geometrie in der JSON, und genau mit
+# dieser Geometrie zählt die Pipeline die Unfälle (Vorschau = Report).
+precision: 1.0e-5
+
+# Quellenvermerke (Nutzungsbedingungen des BKG, Abschnitt 2): Jahr = letzter Datenbezug.
+quelle:
+  geometrie: "© BKG (2026) CC BY 4.0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg25.pdf"
+  einwohner: "© BKG (2026) dl-de/by-2-0, Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf"
+  veraenderung: "Daten verändert: Gemeindegrenzen (VG25) gemeinsam auf etwa 2 m vereinfacht, Einwohnerzahl und Katasterfläche aus VG250-EW über den Gemeindeschlüssel verknüpft (vizsim)."
+
+# Je Gemeinde eine JSON (relativ zu data/, == Pfad im Bucket). Die Kacheln: sources.yaml
+# `municipalities`.
+json_dir: "admin/municipalities"

@@ -25,6 +25,8 @@ obs_app = typer.Typer(no_args_is_help=True, help="OpenBikeSensor-Überholabstän
 movebis_app = typer.Typer(no_args_is_help=True, help="movebis (Stadtradeln) Rad-Geschwindigkeiten")
 uber_app = typer.Typer(no_args_is_help=True, help="Uber Movement (Berlin Q2/2019) Pkw-Speed")
 census_app = typer.Typer(no_args_is_help=True, help="Zensus 2022, 100-m-Gitter (Einwohner)")
+admin_app = typer.Typer(
+    no_args_is_help=True, help="Gemeinden (BKG VG25 + VG250-EW) für die Analyse")
 publish_app = typer.Typer(
     no_args_is_help=True, help="Alle Unfälle als GeoParquet-Datei für data.vizsim.de")
 app.add_typer(accidents_app, name="accidents")
@@ -37,6 +39,7 @@ app.add_typer(obs_app, name="obs")
 app.add_typer(movebis_app, name="movebis")
 app.add_typer(uber_app, name="uber")
 app.add_typer(census_app, name="census")
+app.add_typer(admin_app, name="admin")
 app.add_typer(publish_app, name="publish")
 
 
@@ -236,6 +239,28 @@ def census_build(
 
     for name, path in census.build(reuse_parquet=reuse_parquet, dry_run=dry_run).items():
         typer.secho(f"PMTiles {name}: {path}", fg=typer.colors.GREEN)
+
+
+# --- admin / Gemeinden (BKG) ---
+@admin_app.command("fetch")
+def admin_fetch(force: bool = typer.Option(False, "--force", help="Erneut laden")) -> None:
+    """VG25 + VG250-EW (GeoPackage-ZIPs, Prüfsumme) nach data/raw/admin/ laden und entpacken."""
+    from unfallkarte import admin
+
+    for key, path in admin.fetch(force=force).items():
+        typer.secho(f"{key}: {path}", fg=typer.colors.GREEN)
+
+
+@admin_app.command("build")
+def admin_build(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Kommandos nur zeigen"),
+) -> None:
+    """Gemeinden -> admin/municipalities.pmtiles + admin/municipalities/<AGS>.json (mit Unfällen
+    je Jahr aus der veröffentlichten Datei, `publish build`)."""
+    from unfallkarte import admin
+
+    for name, path in admin.build(dry_run=dry_run).items():
+        typer.secho(f"{name}: {path}", fg=typer.colors.GREEN)
 
 
 # --- laerm / UBA-Umgebungslärm ---

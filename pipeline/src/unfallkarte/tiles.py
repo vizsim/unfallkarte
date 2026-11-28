@@ -61,6 +61,9 @@ def _profile_args(profile: dict[str, Any], layer_override: str | None = None) ->
         # Koordinatenauflösung am maxzoom (Default 12 = 4096 Einheiten je Kachel). Höher, wenn
         # Geometrie weit überzoomt wird und Ecken sonst sichtbar auf ein grobes Raster springen.
         args.append(f"--full-detail={profile['full_detail']}")
+    if profile.get("detect_shared_borders"):
+        # Gemeinsame Grenzen benachbarter Flächen gleich vereinfachen (keine Spalten/Überlappungen).
+        args.append("--detect-shared-borders")
     if profile.get("no_tiny_polygon_reduction"):
         # Kleine Polygone NICHT zu Ersatzquadraten zusammenfassen (Gitterzellen bei kleinem Zoom).
         args.append("--no-tiny-polygon-reduction")

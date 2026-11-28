@@ -151,6 +151,23 @@ profiles:
             ["all", [">=", "$zoom", 10], ["==", "is_major", 1], [">=", "visits", 75]],
             ["all", ["==", "is_major", 1], [">=", "visits", 90]]]
 
+  # Gemeinden (BKG VG25, admin.py) zum Wählen in der Analyse: die Karte zeigt sie nur, solange
+  # gewählt wird. Layer-Namen = Frontend-Vertrag (js/selection/municipalities.js). Bis z11 reicht:
+  # angeklickt wird die Fläche, gezeichnet danach die exakte Geometrie aus der JSON.
+  municipalities:
+    minzoom: 8
+    maxzoom: 11
+    detect_shared_borders: true
+    no_tiny_polygon_reduction: true
+    no_feature_limit: true
+    no_tile_size_limit: true
+  municipality_labels:
+    minzoom: 8
+    maxzoom: 11
+    drop_rate: 1          # alle Namen auf allen Zoomstufen (die Karte blendet per Kollision aus)
+    no_feature_limit: true
+    no_tile_size_limit: true
+
   # UBA-Verkehrsmengen Hauptverkehrsstraßen (Linien). Layer-Name = Frontend-Vertrag (`lines`).
   # Settings wie die bewährte Altdatei: volle Geometrie behalten, nichts vereinfachen/droppen.
   hvs_lines:
