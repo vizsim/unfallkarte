@@ -1,4 +1,4 @@
-import { resolveSources, resolveAccidentSource, resolveAccidentSources, ACCIDENT_SOURCES } from "./resolveSources.js";
+import { resolveSources, resolveAccidentSource, resolveAccidentSources, ACCIDENT_SOURCES, LAZY_ACCIDENT_SOURCES } from "./resolveSources.js";
 import { showErrorBanner } from "../ui/errorBanner.js";
 import { setSourceResolver } from "../layers/registry.js";
 import { MAPILLARY_TOKEN } from "../config/env.js";
@@ -28,8 +28,11 @@ const lazyPending = new Map();
 export function ensureLazyAccidentSource(map, id) {
   if (map.getSource(id)) return Promise.resolve();
   if (!lazyPending.has(id)) {
+    const { encoding } = LAZY_ACCIDENT_SOURCES[id];
     lazyPending.set(id, resolveAccidentSource(id).then((url) => {
-      if (!map.getSource(id)) map.addSource(id, { type: "vector", url, attribution: ACCIDENT_ATTRIBUTION });
+      if (!map.getSource(id)) {
+        map.addSource(id, { type: "vector", url, attribution: ACCIDENT_ATTRIBUTION, ...(encoding ? { encoding } : {}) });
+      }
     }));
   }
   return lazyPending.get(id);
@@ -93,7 +96,7 @@ export async function attachManifest(sourcesPromise) {
       "vom Datenserver ladbar) — Unfall- und Kontextlayer bleiben leer."
     );
   }
-  setSourceResolver((manifestId) => sources.url(manifestId));
+  setSourceResolver((manifestId) => ({ url: sources.url(manifestId), encoding: sources.encoding(manifestId) }));
   // Manifest weiterverwenden (z. B. applyDataVintages) statt es erneut zu laden.
   return sources;
 }

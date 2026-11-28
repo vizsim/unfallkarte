@@ -126,6 +126,7 @@ profiles:
   # Ab z9 sichtbar; bei niedrigem Zoom nur Hauptkorridore (gestufter visits-Filter via -j),
   # ab z13 alles. drop_densest + Tile-Byte-Budget als zusätzliches Sicherheitsnetz.
   movebis:
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
     layer: links
     minzoom: 9
     maxzoom: 14
@@ -158,6 +159,7 @@ profiles:
   # layer_override (laerm_hlq_den-polys / laerm_4120_hlq_night-polys = Frontend-Vertrag).
   # Flags 1:1 aus den alten Notebooks: nichts droppen/limitieren, coalesce gegen Tile-Größe.
   laerm:
+    # MLT (manby 0.2.11) hier BEWUSST nicht: Berlin z11 +13 %, z12 +21 % gzip und 3× langsamer dekodiert (23 → 66 ms) — 2026-11-28, DONE.md
     minzoom: 6
     maxzoom: 14
     drop_rate: 0
@@ -177,6 +179,7 @@ profiles:
   # Raster — die Zellen bleiben bis z18 Rechtecke. Tiny-Polygon-Reduktion aus: bei z11 sind die
   # Zellen in Süddeutschland knapp unter 4 px² und würden sonst zu Ersatzquadraten.
   census_population:
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
     minzoom: 11
     maxzoom: 12
     full_detail: 13
@@ -191,6 +194,7 @@ profiles:
   # 1 km für die Übersicht z8–10 (bei z8 ~2,6 px je Zelle, darum ohne Tiny-Polygon-Reduktion).
   # z7 gemessen und verworfen: Kacheln im Median 300 KB, max 519 KB (z8: 89 / 196 KB).
   census_population_1km:
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
     minzoom: 8
     maxzoom: 10
     no_tiny_polygon_reduction: true
@@ -202,6 +206,7 @@ profiles:
   # Telraam-Zählstellen (kurze Straßensegmente, Linien). Layer-Name = Frontend-Vertrag.
   # Wenige Features (~1,4k DE) → kein Dropping, ab z9 sichtbar, z14 überzoomt nach oben.
   telraam_segments:
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
     layer: telraam_segments
     minzoom: 9
     maxzoom: 14
@@ -213,6 +218,7 @@ profiles:
   # (obs_data-points). Flags 1:1 aus dem Alt-Notebook: nichts vereinfachen/
   # limitieren, nur die dichtesten Punkte bei Bedarf droppen.
   obs_points:
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
     layer: obs_data-points
     minzoom: 6
     maxzoom: 14
@@ -227,6 +233,7 @@ profiles:
   # (33k statt 537k Features — Geometrie nur 1x in den Tiles); Slider setzt Filter (has)
   # + line-color neu. Flags vom Alt-Notebook beibehalten (Droppen greift kaum noch).
   uber_speed:
+    # MLT (manby 0.2.11) hier BEWUSST nicht: −18 % gzip, aber 2,6× langsamer dekodiert (25 → 65 ms, roh doppelt so groß) — 2026-11-28, DONE.md
     layer: uber_movement_osm
     minzoom: 11
     maxzoom: 15

@@ -81,6 +81,11 @@ def generate() -> Path:
             entry["external"] = meta["external"]
         else:
             entry["file"] = meta["file"]
+            if meta.get("encoding"):
+                # "mlt" = MapLibre Tiles; das Frontend setzt es an addSource (resolveSources.js).
+                # Gehört zu einem EIGENEN Dateinamen und kommt erst nach dem Frontend, das es
+                # versteht, ins Bucket — eine alte Seite läse MLT sonst als MVT (DONE.md).
+                entry["encoding"] = meta["encoding"]
             entry["present"] = (paths.data / meta["file"]).exists()
             entry["vintage"] = _resolve_date(ds_id, meta.get("date"))
             entry["built"] = today

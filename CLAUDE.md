@@ -138,6 +138,13 @@ wird direkt mit pyogrio gelesen, das GDAL mitbringt.)
   (kein Datum im Namen), Datum lebt im Manifest. Einziger Legacy-Layer: Uber-uspeed läuft
   noch vom alten Bucket `unfallkarte-data` (siehe `LEGACY` in `js/mapdata/addSources.js`);
   Lärm/OBS/HVS sind in die Pipeline migriert.
+- **MLT-Ebenen:** `encoding: mlt` + Dateiname `*_mlt.pmtiles` in `sources.yaml` (pytest prüft
+  beides zusammen), gebaut per `tile_format: mlt` (Profil bzw. `osm.yaml`). Das Frontend nimmt
+  das Format aus dem Manifest. Formatwechsel ausrollen IMMER so: (0) neue Dateien mit dem ALTEN
+  Manifest hochladen, (1) Frontend pushen, (2) frühestens 10 min später (Pages-Cache) Manifest
+  neu + `deploy`, (3) Golden-Snapshot fürs neue Manifest pushen (er hält Datei + Format jeder
+  Quelle fest, die CI liest das Manifest von B2). Sonst liest eine alte Seite MLT als MVT oder
+  die CI wird rot. Dateien, die fremde Projekte lesen (DONE.md, „Stufe 3"), nicht umbenennen.
 - **Veröffentlichung** (`unfallkarte publish build|deploy`, `pipeline/config/publish.yaml`): alle
   Unfälle als EINE GeoParquet-Datei nach `data.vizsim.de/<dataset>/` — anderer Bucket
   (`vizsim-public-archive`, Schlüssel `B2_ARCHIVE_KEY_*`), nie über `deploy`/`b2 sync`. Ab dem

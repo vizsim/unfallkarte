@@ -40,3 +40,22 @@ def test_sources_yaml_points_to_the_mlt_file() -> None:
     build = load_yaml("tiles.yaml")["accidents_build"]
     single = load_yaml("sources.yaml")["datasets"]["accidents_single"]
     assert single["file"] == f"accidents/{build['single_output']}"
+
+
+def test_mlt_files_carry_encoding_and_name_together() -> None:
+    # Regel für jede Ebene: MLT = `encoding: mlt` in sources.yaml UND Dateiname `*_mlt.pmtiles`
+    # (eigener Name gegen gecachte alte Seiten). Das Frontend liest das Format aus dem Manifest.
+    for ds, meta in load_yaml("sources.yaml")["datasets"].items():
+        if "file" not in meta:
+            continue
+        is_mlt_name = meta["file"].endswith("_mlt.pmtiles")
+        assert is_mlt_name == (meta.get("encoding") == "mlt"), f"{ds}: {meta['file']}"
+
+
+def test_osm_layers_build_the_format_their_file_announces() -> None:
+    # OSM-Layer teilen Profile; das Format steht je Layer in osm.yaml (`tile_format`) und muss zum
+    # Eintrag in sources.yaml passen, sonst läge MVT unter einem MLT-Namen (oder umgekehrt).
+    files = {m["file"]: m for m in load_yaml("sources.yaml")["datasets"].values() if "file" in m}
+    for name, spec in load_yaml("osm.yaml")["layers"].items():
+        fmt = spec.get("tile_format", tiles._profiles()[spec["tile_profile"]].get("tile_format"))
+        assert (fmt == "mlt") == (files[spec["output"]].get("encoding") == "mlt"), name

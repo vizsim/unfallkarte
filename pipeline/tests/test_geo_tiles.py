@@ -158,9 +158,9 @@ def test_tiler_switch_builds_tool_commands(tmp_path, monkeypatch, capsys) -> Non
     cases = [("manby", "manby", "manby join"), ("tippecanoe", "tippecanoe", "tile-join")]
     for name, tile, join in cases:
         monkeypatch.setattr(tiles, "load_yaml", lambda f, name=name: {**real(f), "tiler": name})
-        tiles.tippecanoe("telraam_segments", tmp_path / "in.fgb", tmp_path / "out.pmtiles",
+        tiles.tippecanoe("hvs_lines", tmp_path / "in.fgb", tmp_path / "out.pmtiles",
                          dry_run=True)
         tiles.tile_join(tmp_path / "j.pmtiles", [tmp_path / "a.pmtiles"], dry_run=True)
         out = capsys.readouterr().out
-        assert f"] {tile} -o " in out and "--minimum-zoom=9" in out
+        assert f"] {tile} -o " in out and "--minimum-zoom=6" in out
         assert f"] {join} --force -o " in out

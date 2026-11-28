@@ -57,7 +57,8 @@ layers:
       social_facility_for: ["senior", "disabled", "mental_health"]
     tippecanoe_layer: "germany_osm_health"
     tile_profile: "osm_features"
-    output: "osm/health.pmtiles"
+    output: "osm/health_mlt.pmtiles"
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3); Schulen/Haltestellen/Querungen lesen fremde Projekte als MVT
 
   playgrounds:
     osmium_filter: ["nwr/leisure=playground"]
@@ -67,7 +68,8 @@ layers:
       leisure: ["playground"]
     tippecanoe_layer: "germany_osm_playgrounds"
     tile_profile: "osm_features"
-    output: "osm/playgrounds.pmtiles"
+    output: "osm/playgrounds_mlt.pmtiles"
+    tile_format: mlt   # MLT seit 2026-11-28 (DONE.md, Stufe 3); Schulen/Haltestellen/Querungen lesen fremde Projekte als MVT
 
   # Hauptverkehrsstraßen-Netz mit maxspeed (osmconf.ini exponiert highway/maxspeed/
   # maxspeed:type/...). Frontend-Kontextlayer (maxspeed/maxspeed_minor) UND joinbare

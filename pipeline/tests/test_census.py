@@ -122,8 +122,8 @@ def test_missing_raw_file_fails_clearly(mini: Path) -> None:
 def test_dataset_and_tile_profiles_wired() -> None:
     datasets = load_yaml("sources.yaml")["datasets"]
     # Dateien + Layer-Namen = Frontend-Vertrag (js/layers/context-population.js)
-    assert datasets["census_population"]["file"] == "census/population_100m.pmtiles"
-    assert datasets["census_population_1km"]["file"] == "census/population_1km.pmtiles"
+    assert datasets["census_population"]["file"] == "census/population_100m_mlt.pmtiles"  # MLT
+    assert datasets["census_population_1km"]["file"] == "census/population_1km_mlt.pmtiles"
     assert set(datasets["census_population"]["raw"]) >= {
         "grid", "plz", "regiostar", "regiostar_sheet", "grid_1km"}
 
@@ -138,5 +138,6 @@ def test_dataset_and_tile_profiles_wired() -> None:
 def test_build_dry_run_constructs_both_commands(capsys: pytest.CaptureFixture[str]) -> None:
     out = census.build(dry_run=True)
     captured = capsys.readouterr().out
-    assert {p.name for p in out.values()} == {"population_100m.pmtiles", "population_1km.pmtiles"}
+    names = {"population_100m_mlt.pmtiles", "population_1km_mlt.pmtiles"}  # MLT
+    assert {p.name for p in out.values()} == names
     assert "-l rasters-polys" in captured and "-l rasters-1km-polys" in captured

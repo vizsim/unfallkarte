@@ -13,6 +13,7 @@ datasets:
     # Profil accidents_single (`tile_format: mlt`) in tiles.yaml. Frontend: ACCIDENT_SOURCES
     # (encoding "mlt"). Auch routing_bulk liest diese Datei.
     file: "accidents/accidents_single_mlt.pmtiles"
+    encoding: mlt
     label: "Unfalldaten"
     attribution: "Unfallatlas der Statistischen Ämter (dl-de/by-2-0)"
     date: auto            # max. Jahr aus accidents.yaml
@@ -47,13 +48,15 @@ datasets:
     date: auto            # aus `osmium fileinfo` der Geofabrik-PBF
 
   osm_health:
-    file: "osm/health.pmtiles"
+    file: "osm/health_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Gesundheit & Pflege"
     attribution: "© OpenStreetMap-Mitwirkende (ODbL)"
     date: auto
 
   osm_playgrounds:
-    file: "osm/playgrounds.pmtiles"
+    file: "osm/playgrounds_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Spielplätze"
     attribution: "© OpenStreetMap-Mitwirkende (ODbL)"
     date: auto
@@ -83,7 +86,8 @@ datasets:
     date: { fixed: "2019-Q2" }
 
   movebis:
-    file: "movebis/movebis.pmtiles"
+    file: "movebis/movebis_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Rad-Geschwindigkeiten (Movebis)"
     attribution: "© TU Dresden, Movebis (CC BY-NC)"
     date: { fixed: "2020" }   # Datenstand movebis 2020 (Segmente mit ≥10 Fahrten)
@@ -169,14 +173,16 @@ datasets:
 
   # --- Kontextlayer Telraam ---
   telraam_segments:
-    file: "telraam/telraam_segments.pmtiles"
+    file: "telraam/telraam_segments_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Telraam-Zählstellen"
     attribution: "© Telraam-Mitwirkende (CC BY-NC 4.0)"
     date: telraam         # Build-/Harvest-Datum (Segment-Standorte ändern sich selten)
 
   # --- Kontextlayer OpenBikeSensor (Überholabstände aus Community-Portalen) ---
   obs:
-    file: "obs/obs_data.pmtiles"
+    file: "obs/obs_data_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Überholabstände (OpenBikeSensor)"
     attribution: "© OpenBikeSensor-Community (Portale)"
     date: obs             # Harvest-Datum (Build-Zeit; Portale liefern laufend neue Messungen)
@@ -205,7 +211,8 @@ datasets:
   # erreichbarad + routing_bulk (Herkunft: docs/DONE.md); Kachel-Einstellungen in tiles.yaml.
   # Daneben entsteht census/population_100m.parquet mit allen ~50 Merkmalen (nicht deployt).
   census_population:
-    file: "census/population_100m.pmtiles"
+    file: "census/population_100m_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Bevölkerung (Zensus 2022)"
     # Die 100-m-Kacheln tragen auch PLZ (OSM-basiert) + RegioStaR (BMV) -> beide nennen.
     attribution: "© Statistisches Bundesamt (Destatis), Zensus 2022 (dl-de/by-2-0); PLZ-Gebiete © OpenStreetMap-Mitwirkende (ODbL); RegioStaR © BMV"
@@ -223,7 +230,8 @@ datasets:
       grid_1km: "Zensus2022_grid_final_7053549391879339012_1km.gpkg"
 
   census_population_1km:
-    file: "census/population_1km.pmtiles"
+    file: "census/population_1km_mlt.pmtiles"   # MLT seit 2026-11-28 (DONE.md, Stufe 3)
+    encoding: mlt
     label: "Bevölkerung (Zensus 2022, 1 km)"
     attribution: "© Statistisches Bundesamt (Destatis), Zensus 2022 (dl-de/by-2-0)"
     date: { fixed: "2022" }   # Rohdaten + Build: census_population

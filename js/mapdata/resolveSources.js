@@ -109,7 +109,10 @@ export async function resolveAccidentSource(id, { localBase = LOCAL_BASE, remote
   return `pmtiles://${local ? localBase : remoteBase}${file}`;
 }
 
-// Liefert ein Lookup-Objekt: url(id) -> "pmtiles://<lokal|remote>".
+/** `encoding` eines Manifest-Eintrags für addSource: "mlt" oder undefined (= MVT). REIN. */
+export const sourceEncoding = (entry) => (entry?.encoding === "mlt" ? "mlt" : undefined);
+
+// Liefert ein Lookup-Objekt: url(id) -> "pmtiles://<lokal|remote>", encoding(id) -> "mlt"|undefined.
 // Local-first wird pro Datei via HEAD-Probe entschieden — aber NUR, wenn das Manifest
 // lokal kam (sonst existiert kein data/ und die Probes wären sinnlose 404s, die den
 // ersten Render blockieren). live/external-Einträge werden übersprungen (binden ihre
@@ -142,6 +145,11 @@ export async function resolveSources({ localBase = LOCAL_BASE, remoteBase = REMO
     manifestOk: ok,
     url(id) {
       return resolved[id] ?? `pmtiles://${remoteBase}${id}.pmtiles`;
+    },
+    // Kachelformat aus dem Manifest (`encoding` in sources.yaml): nur "mlt" wird durchgereicht,
+    // alles andere ist MVT (MapLibres Vorgabe). pmtiles setzt das nicht selbst in die TileJSON.
+    encoding(id) {
+      return sourceEncoding(manifest[id]);
     },
     // Für external-Layer (z.B. mapillary_trafficsigns): direkte URL aus dem Manifest.
     externalUrl(id) {

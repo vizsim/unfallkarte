@@ -165,8 +165,12 @@ def _build_layer(name: str, spec: dict[str, Any], pbf: Path, *, dry_run: bool) -
             cat_pbf, fgb, spec["osm_layers"], spec.get("tag_filters", {}), spec.get("osmconf")
         )
     out = get_paths().data / spec["output"]
+    # Kachelformat je Layer (mehrere Layer teilen ein Profil, nicht jeder ist schon MLT — z. B.
+    # weil fremde Projekte die MVT-Datei lesen; osm.yaml `tile_format`).
+    overrides = {"tile_format": spec["tile_format"]} if "tile_format" in spec else None
     return tiles.tippecanoe(
-        spec["tile_profile"], fgb, out, layer_override=spec["tippecanoe_layer"], dry_run=dry_run
+        spec["tile_profile"], fgb, out, layer_override=spec["tippecanoe_layer"],
+        overrides=overrides, dry_run=dry_run,
     )
 
 

@@ -343,6 +343,23 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **Sieben Kontext-Ebenen als MLT** (2026-11-28, Stufe 3a) — movebis, OBS, Spielplätze, Zensus
+      100 m + 1 km, Telraam, Gesundheit: `tile_format: mlt` (Profil bzw. `osm.yaml` je Layer, weil
+      sich OSM-Layer ein Profil teilen), `file: *_mlt.pmtiles` + `encoding: mlt` in `sources.yaml`.
+      **Frontend:** das Format kommt jetzt aus dem Manifest (`resolveSources().encoding()` →
+      Registry-`addSource`; nur `"mlt"` kommt durch, Unit-Test), auch die lazy Merkmals-Cluster
+      reichen `encoding` durch. Pipeline-Tests: MLT ⇔ `_mlt`-Name ⇔ `encoding` in sources.yaml.
+      **Geprüft** je Ebene MVT gegen MLT (beide manby, `diff-archives.mjs`): alle gleich, kein
+      BigInt (auch Uber-OSM-IDs bis 5,1 Mrd. und Telraam-`oidn` 9 Mrd. kommen als Zahl). Web-Suite
+      grün mit dem alten Manifest (= Zustand nach dem Frontend-Push) und mit dem neuen (nur der
+      Golden-Snapshot weicht ab — genau die 7 Quellen, Datei + `encoding`; eigener Commit).
+      **Gewinn** (Stadt-Viewport 3×3 gzip / Dekodieren Berlin z11, Node): movebis −41 % (10 → 11 ms),
+      OBS −35 %, Spielplätze −29 … −34 %, Zensus 100 m −28 … −33 % (7 → 11 ms), Zensus 1 km −27 %
+      (Archiv), Telraam −26 % (winzig), Gesundheit −13 … −15 %; Archive zusammen 882 → 589 MB.
+      **Bewusst MVT:** Lärm (Berlin +13 … +21 % gzip, 23 → 66 ms), Uber (−18 %, aber 25 → 65 ms).
+      **Nicht angefasst:** Ebenen aus mehreren Teilen (Cluster, Szenarien: `manby join` kann kein
+      MLT) und die von routing_bulk / wer-ist-zustaendig / svz gelesenen (Schulen, Haltestellen,
+      Querungen, Tempolimit, HVS) — siehe TODO. Ausrollen in fester Reihenfolge (CLAUDE.md).
 - [x] **Unfälle direkt als MLT aus manby** (2026-11-28, Stufe 2) — Profil `accidents_single` mit
       `tile_format: mlt` (neuer Profil-Schlüssel → `--tile-format=mlt`, nur mit manby, sonst
       Abbruch); `accidents_single_mlt.pmtiles` unter demselben Namen, Frontend unverändert. Weg:

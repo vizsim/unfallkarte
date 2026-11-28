@@ -97,10 +97,12 @@ export const LAYER_REGISTRY = [
 // Reihenfolge aller Slots (setDrawOrder); ein nachträglich angelegter Layer wird VOR den
 // ersten schon existierenden Layer eines späteren Slots gehängt (beforeId).
 // ---------------------------------------------------------------------------------------------
-let resolveUrl = null; // (manifestId) => "pmtiles://…" — von addSources.js gesetzt
+// (manifestId) => { url: "pmtiles://…", encoding?: "mlt" } — von addSources.js gesetzt. Das Format
+// kommt aus dem Manifest: MLT-Ebenen haben dort `encoding: "mlt"` und einen eigenen Dateinamen.
+let resolveSource = null;
 let drawOrder = [];    // [{ entryId?, layerIds }] in Zeichenreihenfolge (unten zuerst)
 
-export function setSourceResolver(fn) { resolveUrl = fn; }
+export function setSourceResolver(fn) { resolveSource = fn; }
 export function setDrawOrder(slots) { drawOrder = slots; }
 
 const entryById = (entryId) => {
@@ -116,7 +118,9 @@ export function ensureEntry(map, entryId) {
     if (entry.layerIds.every((id) => map.getLayer(id))) return;
 
     for (const src of entry.sources) {
-        if (!map.getSource(src.id)) map.addSource(src.id, { type: "vector", url: resolveUrl(src.manifest) });
+        if (map.getSource(src.id)) continue;
+        const { url, encoding } = resolveSource(src.manifest);
+        map.addSource(src.id, { type: "vector", url, ...(encoding ? { encoding } : {}) });
     }
     const slot = drawOrder.findIndex((s) => s.entryId === entryId);
     if (slot < 0) throw new Error(`Layer-Registry: "${entryId}" fehlt in der Zeichenreihenfolge (addLayers.js)`);

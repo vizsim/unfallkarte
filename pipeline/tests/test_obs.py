@@ -47,7 +47,7 @@ def test_slug_matches_expected_portal_names() -> None:
 
 def test_dataset_and_tile_profile_wired() -> None:
     ds = load_yaml("sources.yaml")["datasets"]["obs"]
-    assert ds["file"] == "obs/obs_data.pmtiles"
+    assert ds["file"] == "obs/obs_data_mlt.pmtiles"  # MLT (encoding in sources.yaml)
     assert ds["date"] == "obs" and ds["portals"]  # Portal-Liste config-getrieben
 
     args = tiles._profile_args(tiles._profiles()["obs_points"])
@@ -58,5 +58,5 @@ def test_dataset_and_tile_profile_wired() -> None:
 def test_build_dry_run_constructs_command(capsys) -> None:
     out = obs.build(dry_run=True)
     captured = capsys.readouterr().out
-    assert out.name == "obs_data.pmtiles" and out.parent.name == "obs"
+    assert out.name == "obs_data_mlt.pmtiles" and out.parent.name == "obs"
     assert TILE in captured and "-l obs_data-points" in captured

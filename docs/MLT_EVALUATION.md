@@ -319,7 +319,10 @@ Die Schritte 1b, 2 und 3 aus der Planung sind erledigt (siehe oben). Offen:
    −41 %, 5,6 → 1,8 s. Plan in TODO.md („MLT-Nacharbeiten / manby"). Stufe 1 (manby baut
    alle Ebenen, weiter MVT) seit 2026-11-28: alle 24 Archive geprüft, Ergebnis in DONE.md.
 3. **Cluster-Datei** (`combined_cluster.pmtiles`) genauso umstellen — kleiner (7 MB), Gewinn
-   entsprechend geringer.
+   entsprechend geringer. Stand 2026-11-28: `manby join` 0.2.11 fügt keine MLT-Teile zusammen
+   (TODO, Stufe 3b). Sieben Einzel-Ebenen (movebis, OBS, Spielplätze, Zensus, Telraam,
+   Gesundheit) sind MLT (Stufe 3a); Lärm und Uber bleiben MVT — MLT war dort größer bzw. deutlich
+   langsamer beim Dekodieren (DONE.md).
 4. Optional: **Upstream-Issue bei freestiler** (INT_32-Spalten, gzip-Stufe, Puffer-Option).
 
 Entscheidungsregel aus der Planung war ≥ 30 % weniger gzip-Viewport-Bytes in den Städten;

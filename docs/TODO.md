@@ -122,18 +122,29 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 
 ## Daten / Pipeline
 
-- [ ] **MLT-Nacharbeiten / manby** (siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md), „Nächste
-      Schritte"). Stufe 1 (tippecanoe → manby, MVT) und Stufe 2 (Unfälle direkt als MLT, Konverter
-      weg) erledigt 2026-11-28 (DONE.md). Offen:
-      (3) **Cluster + große Ebenen als MLT**, je Ebene neuer Dateiname + `encoding`. Einmalig:
-      Format aus `sources.yaml`/Manifest an `addSource` (Kontext-Ebenen nehmen den Dateipfad aus
-      dem Manifest) — **Frontend zuerst** ausrollen, Daten frühestens 10 min später (Pages-Cache),
-      sonst liest eine gecachte alte Seite MLT als MVT. BigInt-Kandidaten (Ganzzahlen > 2³¹): Uber
-      (OSM-IDs bis 5,1 Mrd.), Telraam (`oidn` 9 Mrd.) — `diff-archives.mjs` meldet BigInt.
-      Danach neue Daten rechnen; die alte MVT `accidents/accidents_single.pmtiles` auf B2 von Hand
-      löschen (`b2 sync` löscht nicht; liest niemand mehr — kostet aber auch nichts).
-      Optional: manby-Issue zum Lärm (`--coalesce-densest-as-needed`, Gleichstand bei der Wahl der
-      Nachbarfläche; Zahlen in DONE.md), Upstream-Issue bei freestiler.
+- [ ] **`temp/manby` ausrollen** (Stufen 1, 2, 3a; DONE.md) — Reihenfolge ist Pflicht (CLAUDE.md,
+      „MLT-Ebenen"): (0) `unfallkarte deploy` mit dem ALTEN Manifest — lädt die neue Unfall-MLT und
+      die 7 neuen `*_mlt.pmtiles` hoch (neue Namen, noch unbenutzt); (1) `temp/manby` OHNE den
+      letzten Commit (Golden fürs neue Manifest) nach `main` pushen → CI grün gegen das alte
+      B2-Manifest, Pages deployt das Frontend; (2) frühestens 10 min später `unfallkarte manifest`
+      + `deploy` → die 7 Ebenen schalten auf MLT; (3) den Golden-Commit pushen. Danach neue Daten
+      rechnen; die alten MVT-Dateien auf B2 (`accidents/accidents_single.pmtiles` + die 7 alten
+      Namen) später von Hand löschen (`b2 sync` löscht nicht; liest danach niemand mehr).
+- [ ] **MLT für die übrigen Ebenen** (Stufe 3b/3c, siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md)):
+      (3b) **Cluster (2) + Szenarien (6):** `manby join` 0.2.11 kann kein MLT („PBF decoding error"
+      auf MLT-Teilen); MLT-Kacheln lassen sich aber aneinanderhängen (Sc2 z14: 3.172/3.172 Kacheln
+      gültig mit beiden Layern) → kleines eigenes MLT-Join (Kachelmengen vereinigen bzw. Bytes
+      anhängen, Metadaten zusammenführen, prüfen mit `diff-archives.mjs`) oder auf manby warten
+      (Issue). Cluster lädt jeder beim Start — größter Restgewinn. Code-Quellen (ACCIDENT_SOURCES)
+      brauchen die Datei VOR dem Frontend auf B2.
+      (3c) **Fremd gelesene Ebenen:** Schulen, Haltestellen, Querungen, Tempolimit (2) lesen
+      routing_bulk (MapLibre 6.3, liest MLT) und wer-ist-zustaendig (5.6, KEIN MLT); HVS liest svz
+      (5.6). Umbenennen hieße: die fremde MVT veraltet still. Entweder doppelt bauen (MVT + MLT)
+      oder die Projekte umstellen (≥ 5.12).
+      **Bleiben MVT:** Lärm (MLT in Berlin +13 … +21 % und 3× langsamer dekodiert), Uber (−18 %,
+      aber 2,6× langsamer) — mit neuer manby-Version erneut messen (`tools/mlt/compare.mjs`).
+      Optional: manby-Issues zu Join+MLT und zum Lärm (`--coalesce-densest-as-needed`, Gleichstand
+      bei der Wahl der Nachbarfläche; Zahlen in DONE.md), Upstream-Issue bei freestiler.
 - [ ] **Sc6-Tiles ohne Namen** — `scenario6-polys` tragen nur `oid` +
       `total_tempo50_highway_length_m`, kein `name`/`amenity`. Deshalb sahen überlappende
       Buffer (Schulgelände + Kita-Node) im Popup identisch aus; Popup zeigt jetzt Länge +

@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { ACCIDENT_SOURCES, LAZY_ACCIDENT_SOURCES } from "../../js/mapdata/resolveSources.js";
+import { ACCIDENT_SOURCES, LAZY_ACCIDENT_SOURCES, sourceEncoding } from "../../js/mapdata/resolveSources.js";
 
 // Auch die erst bei Bedarf angelegten Unfall-Quellen (Merkmals-Cluster) folgen dem Vertrag.
 const ALL = { ...ACCIDENT_SOURCES, ...LAZY_ACCIDENT_SOURCES };
@@ -53,4 +53,15 @@ test("jede Unfall-Quelle nennt eine Manifest-ID, die es in sources.yaml gibt", (
   for (const [sourceId, { manifestId }] of Object.entries(ALL)) {
     assert.ok(manifestId in files, `Quelle "${sourceId}" zeigt auf unbekanntes Dataset "${manifestId}"`);
   }
+});
+
+// Kontext-Ebenen nehmen Dateinamen UND Format aus dem Manifest (sources.yaml -> manifest.json ->
+// addSource). Nur "mlt" darf durchkommen; ein Tippfehler oder ein unbekanntes Format soll MVT
+// bleiben, statt MapLibre ein Format vorzusetzen, das es nicht kennt.
+test("sourceEncoding reicht nur mlt durch", () => {
+  assert.equal(sourceEncoding({ file: "osm/x_mlt.pmtiles", encoding: "mlt" }), "mlt");
+  assert.equal(sourceEncoding({ file: "osm/x.pmtiles" }), undefined);
+  assert.equal(sourceEncoding({ file: "osm/x.pmtiles", encoding: "MLT" }), undefined);
+  assert.equal(sourceEncoding({ file: "osm/x.pmtiles", encoding: "mvt" }), undefined);
+  assert.equal(sourceEncoding(undefined), undefined);
 });
