@@ -343,6 +343,13 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **`temp/manby` ausgerollt** (2026-11-28, `main` = `fbe0f87`) — Stufen 1, 2, 3a, 3b samt
+      Datenauffrischung, in der Pflicht-Reihenfolge (CLAUDE.md, „MLT-Ebenen"): (0) `deploy` mit dem
+      alten Manifest, 23 Dateien in 4 min, öffentlich geprüft (200, Größe, CORS); (1) `2b724ac` nach
+      `main`, CI grün gegen das alte B2-Manifest, Pages 20:09 (Cluster schalten damit um); (2) um 20:31
+      `manifest` + `deploy` — gleich dem vorher getesteten Overlay-Manifest, Cloudflare cacht es nicht
+      (`DYNAMIC`); (3) Rest nach `main`, CI samt Golden gegen das neue B2-Manifest grün, Pages 20:43.
+      Offen: alte MVT-Dateien auf B2 löschen (TODO).
 - [x] **Daten aufgefrischt** (2026-11-28, auf `temp/manby`, geht mit dessen Ausrollen live) —
       **OSM** Geofabrik-Snapshot 27.11. statt 04.11. (die Adresse ist nach `/europe/germany/`
       umgezogen, osm.yaml angepasst): alle 7 OSM-Ebenen und die 6 Szenarien neu, Objekte OSM

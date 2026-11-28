@@ -122,18 +122,27 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 
 ## Daten / Pipeline
 
-- [ ] **`temp/manby` ausrollen** (Stufen 1, 2, 3a, 3b; DONE.md) — Reihenfolge ist Pflicht
-      (CLAUDE.md, „MLT-Ebenen"): (0) `unfallkarte deploy` mit dem ALTEN Manifest — lädt die neue
-      Unfall-MLT, die 2 Cluster-MLT und die 13 neuen `*_mlt.pmtiles` (7 Kontext-Ebenen, 6 Szenarien)
-      hoch (neue Namen, noch unbenutzt); (1) `temp/manby` OHNE den letzten Commit (Golden fürs neue
-      Manifest) nach `main` pushen → CI grün gegen das alte B2-Manifest, Pages deployt das Frontend,
-      die Cluster schalten damit schon um (ihr Name steht im Code); (2) frühestens 10 min später
-      `unfallkarte manifest` + `deploy` → die 7 Ebenen und 6 Szenarien schalten auf MLT; (3) den
-      Rest von `temp/manby` pushen (Golden-Commit `2ba0270` und was danach kommt). Die neu
-      gerechneten Daten (OSM 27.11., Telraam, OBS) laden die Deploys in (0) und (2) gleich mit
-      hoch. Die alten MVT-Dateien auf B2
-      (`accidents/accidents_single.pmtiles`, `combined_cluster.pmtiles`, `cluster_modes.pmtiles` + die
-      13 alten Namen) später von Hand löschen (`b2 sync` löscht nicht; liest danach niemand mehr).
+- [ ] **Alte MVT-Dateien auf B2 löschen** (nach dem Ausrollen von `temp/manby`, DONE.md) — 16 Stück,
+      liest niemand mehr: `accidents/accidents_single.pmtiles`, `accidents/combined_cluster.pmtiles`,
+      `accidents/cluster_modes.pmtiles`, die alten Namen der 7 Kontext-Ebenen (`osm/health`,
+      `osm/playgrounds`, `census/population_100m`, `census/population_1km`, `movebis/movebis`,
+      `obs/obs_data`, `telraam/telraam_segments`) und der 6 Szenarien (ohne `_mlt`). `b2 sync` löscht
+      nicht; von Hand (`b2 rm`) UND lokal in `pipeline/data/` — sonst lädt der nächste `deploy` sie wieder hoch.
+- [ ] **Cloudflare-Cache für die Kacheln** (`tiles.vizsim.de`) — heute cacht Cloudflare die PMTiles
+      gar nicht (`cf-cache-status: DYNAMIC`, `.pmtiles` steht nicht auf Cloudflares Standardliste):
+      jede Range-Anfrage geht bis B2, gemessen 0,1–0,12 s bis zum ersten Byte aus Berlin (erste mit
+      Verbindungsaufbau 0,4 s; 2026-11-28). Eine Cache Rule („Eligible for cache" für
+      `/file/unfallkarte-data-v2/*.pmtiles`) gibt es im Free-Plan, kostet nichts und spart
+      B2-Download-Anfragen. Gewinn eher klein (~0,1 s je Welle von Kachel-Anfragen, bei Edge-HIT; auf
+      Mobilfunk zählt die Funkstrecke mehr) — vorher/nachher mit `tools/perf/` gegen die echte Seite
+      messen; dazu robuster gegen B2-Aussetzer (vereinzelte CI-Rotläufe mit CORS-Fehlern).
+      **Haken:** (1) `manifest.json` NIE cachen (eigene Bypass-Regel) — die Reihenfolge beim
+      Formatwechsel und die CI hängen daran, dass ein neues Manifest sofort gilt; (2) die Namen sind
+      stabil, Inhalte ändern sich beim Update → nach jedem `deploy` die geänderten Dateien purgen
+      (Dashboard, oder API-Token in `.env` + Purge im `deploy`) oder eine kurze Edge-TTL; (3) große
+      Dateien (bis 343 MB): Free-Plan cacht bis 512 MB je Datei; wie lange der erste Abruf je
+      Rechenzentrum bei Range-Anfragen dauert, vorher prüfen. Zusammen mit „Cloudflare-Cache für die
+      beweglichen Dateien" (`data.vizsim.de`, dort das umgekehrte Problem: zu lange gecacht) angehen.
 - [ ] **MLT für die übrigen Ebenen** (Stufe 3c, siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md);
       Cluster + Szenarien sind seit Stufe 3b MLT, `mlt_join.py`):
       (3c) **Fremd gelesene Ebenen:** Schulen, Haltestellen, Querungen, Tempolimit (2) lesen
