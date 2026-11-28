@@ -8,10 +8,13 @@
 // Anders als der Karten-Permalink schreibt der Report `jahr` IMMER aus: ein Link, den jemand
 // einer Behörde schickt, soll auch nach dem nächsten Datenjahr dieselben Zahlen zeigen.
 //
-// Jahre kodiert wie der Karten-Permalink (17-19_25). Bewusst NICHT aus permalinkFormat.js
-// importiert: das hängt an der Layer-Registry, und die Registry-Popups importieren diesen
-// Link (Einstiege aus der Karte) — der Kreis ließ im Bündel `registryPermalinkKeys` undefiniert.
-// tests/unit/report-link.test.js hält beide Kodierungen gleich.
+// Jahre (17-19_25) und Gebiete (Polyline) kodiert wie der Karten-Permalink — aus linkCodec.js.
+// Bewusst NICHT aus permalinkFormat.js: das hängt an der Layer-Registry, und die Registry-Popups
+// importieren diesen Link (Einstiege aus der Karte) — der Kreis ließ im Bündel
+// `registryPermalinkKeys` undefiniert. tests/unit/report-link.test.js hält beide Links gleich.
+import { decodeAreaPolyline, decodePolyline, encodeAreaPolyline, encodePolyline, packYears, unpackYears } from "../utils/linkCodec.js";
+
+export { decodePolyline, encodePolyline, unpackYears };
 
 export const REPORT_LINK_VERSION = "1";
 
@@ -32,79 +35,7 @@ const DE_BBOX = { minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 };
 
 const round5 = (v) => Number(v).toFixed(5);
 
-/** Zweistellige Jahrescodes packen: ab 3 aufeinanderfolgenden als Bereich (wie permalinkFormat). */
-export function packYears(codes) {
-  const nums = codes.map(Number).sort((a, b) => a - b);
-  const out = [];
-  for (let i = 0; i < nums.length;) {
-    let j = i;
-    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
-    const pad = (n) => String(n).padStart(2, "0");
-    out.push(j - i >= 2 ? `${pad(nums[i])}-${pad(nums[j])}` : nums.slice(i, j + 1).map(pad).join("_"));
-    i = j + 1;
-  }
-  return out.join("_");
-}
-
-export function unpackYears(raw) {
-  return String(raw ?? "").split("_").filter(Boolean).flatMap((part) => {
-    const [from, to] = part.split("-");
-    if (!/^\d{2}$/.test(from) || (to != null && !/^\d{2}$/.test(to))) return []; // kaputt/böswillig
-    if (to == null) return [from];
-    const out = [];
-    for (let v = Number(from); v <= Number(to); v++) out.push(String(v).padStart(2, "0"));
-    return out;
-  });
-}
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-/** Encoded Polyline (Google-Format, Präzision 5), Punkte als [lat, lng]. */
-export function encodePolyline(points, precision = 5) {
-  const f = 10 ** precision;
-  let out = "";
-  let pLat = 0;
-  let pLng = 0;
-  const enc = (value) => {
-    let v = value < 0 ? ~(value << 1) : value << 1;
-    let s = "";
-    while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; }
-    return s + String.fromCharCode(v + 63);
-  };
-  for (const [lat, lng] of points) {
-    const a = Math.round(lat * f);
-    const b = Math.round(lng * f);
-    out += enc(a - pLat) + enc(b - pLng);
-    pLat = a;
-    pLng = b;
-  }
-  return out;
-}
-
-export function decodePolyline(str, precision = 5) {
-  const f = 10 ** precision;
-  const out = [];
-  let i = 0;
-  let lat = 0;
-  let lng = 0;
-  const next = () => {
-    let shift = 0;
-    let result = 0;
-    let byte;
-    do {
-      if (i >= str.length) throw new Error("Polyline abgeschnitten");
-      byte = str.charCodeAt(i++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    return result & 1 ? ~(result >> 1) : result >> 1;
-  };
-  while (i < str.length) {
-    lat += next();
-    lng += next();
-    out.push([lat / f, lng / f]);
-  }
-  return out;
-}
 
 function parseLatLng(raw, warnings) {
   const [a, b, ...rest] = String(raw).split(",");
@@ -134,14 +65,23 @@ function parseSel(raw, warnings) {
     if (!OID.test(oid ?? "") || !p) return null;
     return { kind, oid, ...p };
   }
-  if (kind === "s" || kind === "g") {
+  if (kind === "s") {
     try {
       const pts = decodePolyline(data);
-      if (pts.length < (kind === "g" ? 3 : 2)) return null;
-      return { kind, points: pts };
+      return pts.length >= 2 ? { kind, points: pts } : null;
     } catch {
       return null;
     }
+  }
+  if (kind === "g") {
+    // Gleiche Zeichenkette wie `sel=g:` im Karten-Permalink (linkCodec.js).
+    const geometry = decodeAreaPolyline(data);
+    if (!geometry) return null;
+    const [lng, lat] = geometry.coordinates[0][0];
+    if (lat < DE_BBOX.minLat || lat > DE_BBOX.maxLat || lng < DE_BBOX.minLng || lng > DE_BBOX.maxLng) {
+      warnings.push("Das Gebiet liegt außerhalb Deutschlands – dort gibt es keine Daten.");
+    }
+    return { kind, geometry };
   }
   if (kind === "ags") return /^\d{8}$/.test(data) ? { kind, ags: data } : null;
   return null;
@@ -244,7 +184,8 @@ export function formatReportLink({ sel, r, b, years, land, rw, map }) {
   if (sel) {
     if (sel.kind === "k") pairs.push(["sel", `k:${round5(sel.lat)},${round5(sel.lng)}`]);
     else if (sel.kind === "e") pairs.push(["sel", `e:${sel.oid}@${round5(sel.lat)},${round5(sel.lng)}`]);
-    else if (sel.kind === "s" || sel.kind === "g") pairs.push(["sel", `${sel.kind}:${encodeURIComponent(encodePolyline(sel.points))}`]);
+    else if (sel.kind === "s") pairs.push(["sel", `s:${encodeURIComponent(encodePolyline(sel.points))}`]);
+    else if (sel.kind === "g") pairs.push(["sel", `g:${encodeAreaPolyline(sel.geometry)}`]);
     else if (sel.kind === "ags") pairs.push(["sel", `ags:${sel.ags}`]);
     const lim = RADIUS[sel.kind];
     if (lim && r != null && r !== lim.def) pairs.push(["r", String(Math.round(r))]);

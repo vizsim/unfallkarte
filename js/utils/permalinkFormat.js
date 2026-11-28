@@ -25,6 +25,9 @@
 // VERTRAG: Alle Kürzel hier stecken in geteilten Links — nie neu vergeben, nur ergänzen.
 
 import { registryPermalinkKeys } from "../layers/registry.js";
+import { decodeAreaPolyline, encodeAreaPolyline, packYears, unpackYears } from "./linkCodec.js";
+
+export { decodePolyline, encodePolyline } from "./linkCodec.js";
 
 export const PERMALINK_VERSION = "2";
 
@@ -112,107 +115,13 @@ const reverse = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => 
 const split = (str, sep) => (str ?? "").split(sep).filter(Boolean);
 const sameSet = (a = [], b = []) => a.length === b.length && [...a].sort().join("\u0000") === [...b].sort().join("\u0000");
 
-// --- Jahres-Bereiche: 17_18_19_20 -> 17-20 -----------------------------------------------
-// Nur für Jahre: dort ist „ein zusammenhängender Zeitraum" der normale Fall. Bei UART wäre es
-// eine Falle — dessen Werte laufen 1…9 und dann 0, eine Sortierung würde die Null verschieben.
-function packYears(codes) {
-    const nums = codes.map(Number).sort((a, b) => a - b);
-    const out = [];
-    for (let i = 0; i < nums.length;) {
-        let j = i;
-        while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
-        const pad = (n) => String(n).padStart(2, "0");
-        out.push(j - i >= 2 ? `${pad(nums[i])}-${pad(nums[j])}` : nums.slice(i, j + 1).map(pad).join("_"));
-        i = j + 1;
-    }
-    return out.join("_");
-}
+// --- Jahre (17-19_25) und Gebiet (?sel=g:<Polyline>) ---------------------------------------
+// Kodierung in linkCodec.js, geteilt mit dem Report-Link. Der Ring steht OHNE den schließenden
+// Punkt im Link; `g:` lässt Platz für weitere Auswahlarten.
 
-function unpackYears(raw) {
-    return split(raw, "_").flatMap((part) => {
-        const [from, to] = part.split("-");
-        if (to == null) return [from];
-        const out = [];
-        for (let n = Number(from); n <= Number(to); n++) out.push(String(n).padStart(2, "0"));
-        return out;
-    });
-}
-
-// --- Gebiet (?sel=g:<Polyline>) ------------------------------------------------------------
-// Encoded Polyline (Google), 5 Nachkommastellen ≈ 1 m, Punkte als [Breite, Länge] — jeder
-// Polyline-Dekodierer liest das. Der Ring steht OHNE den schließenden Punkt im Link. `g:` lässt
-// Platz für weitere Auswahlarten (z. B. ein Kreis um eine Kreuzung).
-
-function encodeSigned(value) {
-    let v = value < 0 ? ~(value << 1) : value << 1;
-    let out = "";
-    while (v >= 0x20) {
-        out += String.fromCharCode((0x20 | (v & 0x1f)) + 63);
-        v >>= 5;
-    }
-    return out + String.fromCharCode(v + 63);
-}
-
-/** [[lat, lng], …] -> Polyline-String. */
-export function encodePolyline(points, precision = 5) {
-    const f = 10 ** precision;
-    let prevLat = 0;
-    let prevLng = 0;
-    let out = "";
-    for (const [lat, lng] of points) {
-        const a = Math.round(lat * f);
-        const b = Math.round(lng * f);
-        out += encodeSigned(a - prevLat) + encodeSigned(b - prevLng);
-        prevLat = a;
-        prevLng = b;
-    }
-    return out;
-}
-
-/** Polyline-String -> [[lat, lng], …]; wirft bei kaputtem Text. */
-export function decodePolyline(str, precision = 5) {
-    const f = 10 ** precision;
-    const points = [];
-    let i = 0;
-    const next = () => {
-        let result = 0;
-        let shift = 0;
-        let b;
-        do {
-            if (i >= str.length) throw new Error("Polyline bricht ab");
-            b = str.charCodeAt(i++) - 63;
-            if (b < 0 || b > 63) throw new Error("Polyline: ungültiges Zeichen");
-            result |= (b & 0x1f) << shift;
-            shift += 5;
-        } while (b >= 0x20);
-        return result & 1 ? ~(result >> 1) : result >> 1;
-    };
-    let lat = 0;
-    let lng = 0;
-    while (i < str.length) {
-        lat += next();
-        lng += next();
-        points.push([lat / f, lng / f]);
-    }
-    return points;
-}
-
-const encodeArea = (polygon) => {
-    const ring = polygon.coordinates[0];
-    const open = ring.length > 1 && ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? ring.slice(0, -1) : ring;
-    // Das Polyline-Alphabet (? @ [ \ ] ^ ` { | }) übersteht Messenger nur prozentkodiert.
-    return `g:${encodeURIComponent(encodePolyline(open.map(([lng, lat]) => [lat, lng])))}`;
-};
-
-function decodeArea(raw) {
-    if (!raw.startsWith("g:")) return undefined;
-    try {
-        const ring = decodePolyline(raw.slice(2)).map(([lat, lng]) => [lng, lat]);
-        return ring.length >= 3 ? { type: "Polygon", coordinates: [[...ring, ring[0]]] } : undefined;
-    } catch {
-        return undefined;   // kaputter Link: Gebiet weglassen, Rest der Ansicht trotzdem zeigen
-    }
-}
+const encodeArea = (polygon) => `g:${encodeAreaPolyline(polygon)}`;
+// Kaputter Link: Gebiet weglassen, Rest der Ansicht trotzdem zeigen.
+const decodeArea = (raw) => (raw.startsWith("g:") ? decodeAreaPolyline(raw.slice(2)) ?? undefined : undefined);
 
 // --- Serialisieren -----------------------------------------------------------------------
 

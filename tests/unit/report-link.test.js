@@ -73,6 +73,20 @@ test("reservierte Arten (Straßenzug, Gebiet, Gemeinde) werden gelesen und als s
   assert.equal(formatReportLink({ sel: s.sel, b: 30 }), `rv=1&sel=s:${encodeURIComponent(enc)}&b=30`);
 });
 
+test("Gebiet: dieselbe Zeichenkette wie `sel=g:` im Karten-Permalink (Rundreise)", () => {
+  const area = { type: "Polygon", coordinates: [[[13.41, 52.49], [13.43, 52.49], [13.43, 52.505], [13.41, 52.505], [13.41, 52.49]]] };
+  const mapSel = /sel=([^&]+)/.exec(serialize({ area }, {}))[1];
+  const repSel = /sel=([^&]+)/.exec(formatReportLink({ sel: { kind: "g", geometry: area }, years: { from: 2023, to: 2025 } }))[1];
+  assert.equal(repSel, mapSel);
+  const L = parseReportLink(`?rv=1&sel=${repSel}&jahr=23-25`, { years: YEARS });
+  assert.equal(L.sel.kind, "g");
+  assert.deepEqual(L.sel.geometry, area);
+  assert.deepEqual(parse(`?v=2&sel=${mapSel}`).area, area);
+  assert.equal(L.r, null, "ein Gebiet hat keinen Radius");
+  for (const bad of ["g:", "g:_p~iF", `g:${"_".repeat(30000)}`]) assert.equal(parseReportLink(`sel=${bad}`).sel, null, bad);
+  assert.ok(parseReportLink(`sel=g:${encodeURIComponent(encodePolyline([[48.85, 2.35], [48.86, 2.35], [48.86, 2.36]]))}`).warnings.some((w) => w.includes("außerhalb")));
+});
+
 test("Rücksprung in die Karte: Permalink v2 mit Ansicht und Jahren", () => {
   assert.equal(mapLinkFor({ lat: 53.5612345, lng: 10.0345678, years: { from: 2023, to: 2025 } }), "v=2&map=17.00/53.56123/10.03457&jahr=23-25");
 });
