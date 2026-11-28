@@ -9,7 +9,9 @@ import geopandas as gpd
 import pytest
 from shapely.geometry import LineString, Point
 
-from unfallkarte import geo, osm
+from unfallkarte import geo, osm, tiles
+
+TILE = " ".join(tiles._tiler("tile"))  # manby bzw. tippecanoe (tiles.yaml `tiler`)
 
 
 def test_make_osm_oid_prefers_way() -> None:
@@ -52,7 +54,7 @@ def test_osm_build_dry_run_constructs_commands(capsys) -> None:
     # POI-Pfad liest die PBF-Layer direkt (kein ogr2ogr/GPKG/GeoJSON mehr)
     assert "ogr2ogr" not in out and "GPKG" not in out and "GeoJSON" not in out
     assert "PBF-Layer" in out
-    assert "tippecanoe" in out and "germany_osm_schools" in out
+    assert TILE in out and "germany_osm_schools" in out
 
     # Line-Layer laufen über denselben Direkt-PBF-Pfad (osm_layers ["lines"]).
     osm.build("maxspeed_major", dry_run=True)

@@ -106,11 +106,16 @@ Diese Datei = die Regeln, die in JEDER Session gelten.
   (`analysisData.js`) nur per dynamischem `import()`. Beim Wählen gilt `setDrawing(true)`.
 - Code: kurz, getippt, ruff-konform. Keine Notebooks in der Pipeline.
 - Config-getrieben: Jahres-Quirks/Filter/Tile-Profile in `pipeline/config/*.yaml`, nicht im Code.
-- Tippecanoe legt FGB-Integer-Attribute als **String** im PMTiles ab → im Frontend immer
-  `["to-number", …]` bzw. `Number(...)` benutzen.
+- **Kacheln baut manby** (`tiler: manby` in `pipeline/config/tiles.yaml`; Rust-Nachbau von
+  tippecanoe 2.82, gleiche Optionen und Kacheln, exakt gepinnte Python-Abhängigkeit). Werkzeug-
+  oder Versionswechsel = jedes Archiv vorher/nachher mit `tools/tiles/diff-archives.mjs`
+  vergleichen (DONE.md, „manby"). FGB-Ganzzahlen kommen seit manby/tippecanoe 2.81 als **Zahl**
+  ins Tile (bis 2.80 als String) → im Frontend weiter `["to-number", …]` bzw. `Number(...)`, nie
+  mit `"1"` vergleichen; Feature-Filter (`-j`) in `tiles.yaml` vergleichen mit Zahlen.
 
 ## System-Binaries (nicht via pip)
-`tippecanoe` + `tile-join`, `osmium-tool`. b2-CLI via `uv tool install b2`.
+`osmium-tool`. b2-CLI via `uv tool install b2`. manby kommt über uv (Pipeline-Abhängigkeit),
+tippecanoe + tile-join braucht nur noch, wer mit `tiler: tippecanoe` vergleichen will.
 Versionen siehe README. (`ogr2ogr`/gdal-bin wird **nicht** gebraucht — OSM-PBF
 wird direkt mit pyogrio gelesen, das GDAL mitbringt.)
 

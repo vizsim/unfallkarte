@@ -343,6 +343,27 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **Kacheln mit manby statt tippecanoe** (2026-11-28, Stufe 1 von „MLT-Nacharbeiten / manby")
+      — `tiler: manby` in `tiles.yaml`; manby 0.2.11 (Rust-Nachbau von tippecanoe 2.82) ist exakt
+      gepinnte uv-Abhängigkeit, aus tile-join wird `manby join`, weiter MVT. **Geprüft:** alle 24
+      Ebenen (42 Aufrufe, Kommandos per Dry-Run aus den Bau-Funktionen aufgezeichnet) aus denselben
+      Eingaben mit tippecanoe 2.78, manby und tippecanoe 2.82 (aus den Quellen, `4f26211`) gebaut und
+      Kachel für Kachel dekodiert verglichen (`tools/tiles/diff-archives.mjs`, neu). tippecanoe-2.78-
+      Neulauf = ausgelieferte Datei bei allen 24 (Eingaben unverändert). Ergebnis:
+      **14 identisch** (Unfälle, beide Cluster, 7 OSM, OBS, Zensus, Sc3, Sc6). **8 nur im Typ**
+      (HVS, Uber, Telraam, Sc1/2/8/9, movebis): FGB-Ganzzahlen jetzt Zahl statt String — eine
+      Änderung von tippecanoe 2.81 selbst, manby = tippecanoe 2.82 dort Kachel für Kachel; dazu die
+      Layer-Reihenfolge in zusammengefügten Kacheln (tile-join ordnet nach Bytes; zählt für MapLibre
+      nicht). Mit `--ignore-number-type` gleich. **movebis:** der `-j`-Filter verglich `is_major`
+      mit `"1"` → z9–z12 fielen stumm leer aus; jetzt `1`, dann gleich (bis auf den Typ). **Lärm:**
+      der einzige echte manby-Unterschied (2.78 = 2.82 identisch) — bei `--coalesce-densest-as-needed`
+      bekommen kleine eingeschmolzene Flächen bei Gleichstand eine andere Nachbar-Klasse: 0,03 % der
+      Features bei z14 … 1,7 % bei z6, nichts fehlt, nichts verschoben — hingenommen.
+      **Frontend:** der Sc2-Grundfilter verglich `biped_count` mit `"0"/"1"/"2"` → `to-number > 2`
+      (Golden neu aufgenommen, Diff = nur dieser Filter); volle Web-Suite gegen die manby-Archive
+      grün (92 passed, `./data` dafür auf einen Symlink-Spiegel umgebogen). **Zeit** (nur Kacheln):
+      25,5 → 9,6 min; Archive −0 … −2 % (libdeflate) — im Browser kein Effekt, der kommt mit MLT.
+      Ausgelieferte Daten unverändert; der nächste Bau nutzt manby.
 - [x] **MVT-Zwischenstand aus dem Deploy** (2026-11-27) — tippecanoe schrieb
       `accidents_single.pmtiles` (MVT, 92 MB) nach `data/accidents/`, `deploy` lud es also bei jedem
       Lauf mit, obwohl seit der MLT-Umstellung keine Seite es mehr liest (Karte und Report lesen die

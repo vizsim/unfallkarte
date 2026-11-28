@@ -78,9 +78,10 @@ const severityRows = (p) => `
     ${row("Leichtverletzte", p.UKATEGORIE__3)}`;
 
 // Sc2: die Pipeline liefert nur Einrichtungen mit > 2 Rad-/Fuß-Unfällen; der Grundfilter hält
-// das zusätzlich im Frontend fest (Werte liegen als String im Tile).
+// das zusätzlich im Frontend fest. to-number: bis tippecanoe 2.80 lag die Zahl als String im Tile,
+// seit 2.81/manby als Zahl — ein Vergleich mit "0"/"1"/"2" griffe dann stumm nicht mehr.
 const sc2Base = (geometry) => ["all",
-    ["!", ["in", ["get", "biped_count"], ["literal", ["0", "1", "2"]]]],
+    [">", ["to-number", ["get", "biped_count"]], 2],
     ["==", ["geometry-type"], geometry]];
 
 /** @type {import("./registry.js").LayerEntry[]} */

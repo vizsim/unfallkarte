@@ -10,6 +10,8 @@ import geopandas as gpd
 from unfallkarte import hvs, tiles
 from unfallkarte.config import load_yaml
 
+TILE = " ".join(tiles._tiler("tile"))  # manby bzw. tippecanoe (tiles.yaml `tiler`)
+
 
 def _geojson(path: Path) -> Path:
     # 2 Linien mit annualTrafficFlow + Extra-Spalte 'junk'; eine mit null-Geometrie.
@@ -52,4 +54,4 @@ def test_build_dry_run_constructs_command(capsys) -> None:
     out = hvs.build(dry_run=True)
     captured = capsys.readouterr().out
     assert out.name == "hvs_verkehrsmengen.pmtiles" and out.parent.name == "uba"
-    assert "tippecanoe" in captured and "-l lines" in captured
+    assert TILE in captured and "-l lines" in captured

@@ -6,6 +6,7 @@ from __future__ import annotations
 import geopandas as gpd
 from shapely.geometry import LineString, Point
 
+from unfallkarte import tiles
 from unfallkarte.scenarios import registry
 from unfallkarte.scenarios.base import ScenarioContext
 from unfallkarte.scenarios.scenario1_clusters_ms100 import run as run_scenario1
@@ -13,6 +14,8 @@ from unfallkarte.scenarios.scenario2_schools import run as run_scenario2
 from unfallkarte.scenarios.scenario3_tempo30_continuous import run as run_scenario3
 from unfallkarte.scenarios.scenario6_schools_tempo50 import run as run_scenario6
 from unfallkarte.scenarios.scenario8_schools_noise import run as run_scenario8
+
+JOIN = " ".join(tiles._tiler("join"))  # manby join bzw. tile-join (tiles.yaml `tiler`)
 
 
 def _write_inputs(tmp_path):
@@ -65,7 +68,7 @@ def test_scenario2_counts_and_outputs(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "scenario2-points" in out
     assert "scenario2-polys" in out
-    assert "tile-join" in out
+    assert JOIN in out
 
 
 def _write_sc6_inputs(tmp_path):
@@ -114,7 +117,7 @@ def test_scenario6_tempo50(tmp_path, capsys):
     out = capsys.readouterr().out
     for layer in ("scenario6-points", "scenario6-polys", "scenario6-polys2"):
         assert layer in out
-    assert "tile-join" in out
+    assert JOIN in out
 
 
 def test_scenario1_clusters(tmp_path, capsys):
@@ -159,7 +162,7 @@ def test_scenario1_clusters(tmp_path, capsys):
     assert len(gpd.read_file(out_dir / "_tmp" / "scenario1_points.fgb")) == 1
 
     out = capsys.readouterr().out
-    assert "scenario1-points" in out and "scenario1-polys" in out and "tile-join" in out
+    assert "scenario1-points" in out and "scenario1-polys" in out and JOIN in out
 
 
 def test_scenario3_tempo30(tmp_path, capsys):
@@ -195,7 +198,7 @@ def test_scenario3_tempo30(tmp_path, capsys):
     assert len(polys) == 1  # genau die eine 50er-Lücke C
     assert len(gpd.read_file(out_dir / "_tmp" / "scenario3_points.fgb")) == 1
     out = capsys.readouterr().out
-    assert "scenario3-points" in out and "scenario3-polys" in out and "tile-join" in out
+    assert "scenario3-points" in out and "scenario3-polys" in out and JOIN in out
 
 
 def test_scenario8_noise(tmp_path, capsys):
@@ -232,7 +235,7 @@ def test_scenario8_noise(tmp_path, capsys):
     assert int(polys.iloc[0]["max_laerm_num"]) == 65
     assert len(gpd.read_file(out_dir / "_tmp" / "scenario8_points.fgb")) == 1
     out = capsys.readouterr().out
-    assert "scenario8-points" in out and "scenario8-polys" in out and "tile-join" in out
+    assert "scenario8-points" in out and "scenario8-polys" in out and JOIN in out
 
 
 def test_registry_all_scenarios():

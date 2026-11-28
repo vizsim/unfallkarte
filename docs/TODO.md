@@ -123,15 +123,20 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 ## Daten / Pipeline
 
 - [ ] **MLT-Nacharbeiten / manby** (siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md), „Nächste
-      Schritte"): stärkerer Encoder — Kandidat **manby** (Rust-Nachbau von tippecanoe mit
-      MLT-Ausgabe über mlt-core, PyPI). Stichprobe Berlin 2026-11-27: 0 abweichende Kacheln
-      gegenüber tippecanoe 2.78 (MVT wie MLT, kein BigInt), −41 % gzip statt −25 %, 3,5× schneller.
-      Stufen: (1) tippecanoe → manby mit MVT für alle Profile, Kachel für Kachel gegen den alten
-      Stand; (2) Unfälle direkt als MLT (Konverter entfällt); (3) Cluster + große Ebenen als MLT
-      (je Ebene neuer Dateiname + `encoding`); danach neue Daten rechnen. Die alte MVT-Datei
-      `accidents/accidents_single.pmtiles` auf B2 erst danach von Hand löschen (`b2 sync` löscht
-      nicht; liest niemand mehr, auch kein anderes Projekt — kostet aber auch nichts).
-      Optional: Upstream-Issue bei freestiler.
+      Schritte"). Stufe 1 (tippecanoe → manby, MVT) erledigt 2026-11-28 (DONE.md). Offen:
+      (2) **Unfälle direkt als MLT** — manby `--tile-format=mlt` (mlt-core) schreibt
+      `accidents_single_mlt.pmtiles` unter demselben Namen, der JS-Konverter entfällt; Stichprobe
+      Berlin −41 % gzip statt −25 %, 0 Abweichungen, kein BigInt. Vorher prüfen, ob `routing_bulk`
+      (liest dieselbe Datei, MapLibre ^6.3) die Kodierung dekodiert.
+      (3) **Cluster + große Ebenen als MLT**, je Ebene neuer Dateiname + `encoding`. Einmalig:
+      Format aus `sources.yaml`/Manifest an `addSource` (Kontext-Ebenen nehmen den Dateipfad aus
+      dem Manifest) — **Frontend zuerst** ausrollen, Daten frühestens 10 min später (Pages-Cache),
+      sonst liest eine gecachte alte Seite MLT als MVT. BigInt-Kandidaten (Ganzzahlen > 2³¹): Uber
+      (OSM-IDs bis 5,1 Mrd.), Telraam (`oidn` 9 Mrd.) — `diff-archives.mjs` meldet BigInt.
+      Danach neue Daten rechnen; die alte MVT `accidents/accidents_single.pmtiles` auf B2 von Hand
+      löschen (`b2 sync` löscht nicht; liest niemand mehr — kostet aber auch nichts).
+      Optional: manby-Issue zum Lärm (`--coalesce-densest-as-needed`, Gleichstand bei der Wahl der
+      Nachbarfläche; Zahlen in DONE.md), Upstream-Issue bei freestiler.
 - [ ] **Sc6-Tiles ohne Namen** — `scenario6-polys` tragen nur `oid` +
       `total_tempo50_highway_length_m`, kein `name`/`amenity`. Deshalb sahen überlappende
       Buffer (Schulgelände + Kita-Node) im Popup identisch aus; Popup zeigt jetzt Länge +

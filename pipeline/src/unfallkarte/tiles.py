@@ -1,8 +1,8 @@
-"""Tippecanoe-/tile-join-Wrapper + Accident-Tiles-Build.
+"""Tiler-Wrapper (manby bzw. tippecanoe/tile-join) + Accident-Tiles-Build.
 
-Profile stehen in config/tiles.yaml (keine kopierten Argumentlisten). Wenn die
-Binaries fehlen oder dry_run=True, werden die Kommandos nur ausgegeben statt
-ausgeführt — so kannst du die Pipeline auch ohne installiertes tippecanoe prüfen.
+Profile stehen in config/tiles.yaml (keine kopierten Argumentlisten), ebenso das Werkzeug
+(`tiler`): manby nimmt tippecanoes Optionen und macht dieselben Kacheln. Wenn das Werkzeug
+fehlt oder dry_run=True, werden die Kommandos nur ausgegeben statt ausgeführt.
 """
 
 from __future__ import annotations
@@ -26,6 +26,19 @@ MVT_TO_MLT = repo_root().parent / "tools" / "mlt" / "mvt-to-mlt.mjs"
 
 def _profiles() -> dict[str, Any]:
     return load_yaml(_CFG)["profiles"]
+
+
+# Kommandos je Werkzeug: manby ist eine (exakt gepinnte) Python-Abhängigkeit der Pipeline,
+# tippecanoe/tile-join wären System-Binaries. Gleiche Optionen, gleiche Kacheln — nachgewiesen
+# Kachel für Kachel mit tools/tiles/diff-archives.mjs (docs/DONE.md).
+_TILERS = {
+    "manby": {"tile": ["manby"], "join": ["manby", "join"]},
+    "tippecanoe": {"tile": ["tippecanoe"], "join": ["tile-join"]},
+}
+
+
+def _tiler(kind: str) -> list[str]:
+    return list(_TILERS[load_yaml(_CFG).get("tiler", "tippecanoe")][kind])
 
 
 def _profile_args(profile: dict[str, Any], layer_override: str | None = None) -> list[str]:
@@ -108,7 +121,7 @@ def tippecanoe(
     profile = {**_profiles()[profile_name], **(overrides or {})}
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
-        "tippecanoe", "-o", str(output_path),
+        *_tiler("tile"), "-o", str(output_path),
         *_profile_args(profile, layer_override), str(input_path),
     ]
     _run(cmd, dry_run=dry_run)
@@ -124,7 +137,7 @@ def tile_join(
 ) -> Path:
     """`no_tile_size_limit`: tile-join überspringt Kacheln > 500 KB sonst STUMM."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["tile-join", "--force", "-o", str(output_path)]
+    cmd = [*_tiler("join"), "--force", "-o", str(output_path)]
     if no_tile_size_limit:
         cmd.append("--no-tile-size-limit")
     cmd += [str(p) for p in inputs]

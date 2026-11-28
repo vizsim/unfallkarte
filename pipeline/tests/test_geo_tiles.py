@@ -147,4 +147,20 @@ def test_cluster_modes_build_accumulates_every_field(tmp_path, monkeypatch, caps
     for field in ("UTYP1__2", "BET__3"):
         assert f"--accumulate-attribute={field}:sum" in out and f"-y {field}" in out
     assert "--cluster-distance=25" in out and "--cluster-distance=10" in out
-    assert "tile-join --force -o" in out and "--no-tile-size-limit" in out
+    assert f"{' '.join(tiles._tiler('join'))} --force -o" in out and "--no-tile-size-limit" in out
+
+
+def test_tiler_switch_builds_tool_commands(tmp_path, monkeypatch, capsys) -> None:
+    """tiles.yaml `tiler` wählt das Werkzeug: manby nimmt tippecanoes Optionen unverändert,
+    aus tile-join wird `manby join`."""
+    real = tiles.load_yaml
+    assert real("tiles.yaml")["tiler"] in tiles._TILERS
+    cases = [("manby", "manby", "manby join"), ("tippecanoe", "tippecanoe", "tile-join")]
+    for name, tile, join in cases:
+        monkeypatch.setattr(tiles, "load_yaml", lambda f, name=name: {**real(f), "tiler": name})
+        tiles.tippecanoe("telraam_segments", tmp_path / "in.fgb", tmp_path / "out.pmtiles",
+                         dry_run=True)
+        tiles.tile_join(tmp_path / "j.pmtiles", [tmp_path / "a.pmtiles"], dry_run=True)
+        out = capsys.readouterr().out
+        assert f"] {tile} -o " in out and "--minimum-zoom=9" in out
+        assert f"] {join} --force -o " in out

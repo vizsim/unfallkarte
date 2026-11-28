@@ -8,6 +8,8 @@ from shapely.geometry import Point, box
 from unfallkarte import obs, tiles
 from unfallkarte.config import load_yaml
 
+TILE = " ".join(tiles._tiler("tile"))  # manby bzw. tippecanoe (tiles.yaml `tiler`)
+
 
 def _gdf(rows: list[dict]) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(rows, geometry="geometry", crs="EPSG:4326")
@@ -57,4 +59,4 @@ def test_build_dry_run_constructs_command(capsys) -> None:
     out = obs.build(dry_run=True)
     captured = capsys.readouterr().out
     assert out.name == "obs_data.pmtiles" and out.parent.name == "obs"
-    assert "tippecanoe" in captured and "-l obs_data-points" in captured
+    assert TILE in captured and "-l obs_data-points" in captured

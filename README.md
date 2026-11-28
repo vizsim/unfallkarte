@@ -214,9 +214,10 @@ Nach `publish build` aus dem Repo-Wurzelverzeichnis `npm run og` laufen lassen u
 `public/og.png` mitcommitten — sonst nennt die Share-Vorschau weiter die alten Jahre. Kontextlayer analog: `uv run unfallkarte <hvs|laerm|obs|telraam> fetch|build`
 bzw. `movebis build` und `census build` (Zensus aus Archivkopien in `data/raw/census/`).
 
-System-Binaries (nicht über pip): `tippecanoe` und `tile-join`, `osmium-tool`; die b2-CLI
-über `uv tool install b2`. (`ogr2ogr`/gdal-bin wird **nicht** gebraucht — OSM-PBF liest
-pyogrio direkt.)
+Die Kacheln baut [manby](https://github.com/birkskyum/manby) (Rust-Nachbau von tippecanoe, gleiche
+Optionen und Kacheln, 2,7× schneller über alle Ebenen), das `uv sync` mitbringt. System-Binaries
+(nicht über pip): `osmium-tool`; die b2-CLI über `uv tool install b2`. (`ogr2ogr`/gdal-bin wird
+**nicht** gebraucht — OSM-PBF liest pyogrio direkt.)
 
 ## 🌿 Branches & Deploy
 
@@ -249,7 +250,7 @@ data.vizsim.de (`publish deploy`, eigener Bucket) ist ein dritter.
 
 ## 🧰 Tech
 
-MapLibre GL JS · PMTiles · GeoParquet + hyparquet · Terra Draw · Vite · tippecanoe · osmium-tool ·
+MapLibre GL JS · PMTiles · GeoParquet + hyparquet · Terra Draw · Vite · manby (tippecanoe) · osmium-tool ·
 GeoPandas/pyogrio (Python-Pipeline mit **uv**) · DuckDB (Tests) · OpenFreeMap · Mapterhorn ·
 Backblaze B2 · Photon · radinfra.de/TILDA.
 

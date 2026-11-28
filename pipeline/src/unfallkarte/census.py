@@ -18,8 +18,8 @@ liegen < 1 mm auseinander, aber eine Zelle in München sitzt 1 mm neben der PLZ-
 81543/81545 und kippt sonst im Rundungsrauschen.
 
 Die Kacheln sind seitdem verschlankt (tiles.yaml): nur die Felder, die die Karte liest, als
-echte Zahlen — bis dahin steckten ~50 Attribute als TEXT in jedem Feature (tippecanoe liest die
-FGB-Typen int16/float32 als String). Für die Übersicht kommt das 1-km-Gitter derselben Quelle
+echte Zahlen — bis dahin steckten ~50 Attribute als TEXT in jedem Feature (tippecanoe bis 2.80 las
+die FGB-Typen int16/float32 als String). Für die Übersicht kommt das 1-km-Gitter derselben Quelle
 dazu (ohne PLZ/RegioStaR).
 
 Frontend-Vertrag (js/layers/context-population.js): census/population_100m.pmtiles mit Layer
@@ -134,9 +134,11 @@ def grid_1km(*, verbose: bool = True):
 def tile_frame(gdf, profile_name: str):
     """Nur die Felder aus `include` des Tile-Profils, alle Zahlen als float64.
 
-    tippecanoe liest aus FlatGeobuf nur `double` als Zahl — JEDER Ganzzahltyp (int16…int64)
-    und float32 landet als TEXT in den Kacheln (so im Original). Ganzzahlige Werte speichert
-    tippecanoe trotz float64 kompakt als Ganzzahl; Kommazahlen auf 2 Stellen gerundet.
+    tippecanoe bis 2.80 las aus FlatGeobuf nur `double` als Zahl — JEDER Ganzzahltyp (int16…int64)
+    und float32 landete als TEXT in den Kacheln (so im Original). manby/tippecanoe ≥ 2.81 lesen
+    alle als Zahl; float64 bleibt trotzdem (gleiche Kacheln mit beiden, so geprüft). Ganzzahlige
+    Werte speichert der Tiler trotz float64 kompakt als Ganzzahl; Kommazahlen auf 2 Stellen
+    gerundet.
     """
     import pandas as pd
 

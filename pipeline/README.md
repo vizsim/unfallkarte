@@ -41,7 +41,9 @@ per `b2 file upload` je Datei statt `b2 sync`.
 
 ## System-Binaries (nicht via pip)
 
-`tippecanoe` + `tile-join`, `osmium-tool`. b2-CLI via `uv tool install b2`.
+`osmium-tool`. b2-CLI via `uv tool install b2`. Die Kacheln baut **manby** (Rust-Nachbau von
+tippecanoe, `tiler` in `config/tiles.yaml`), eine exakt gepinnte Abhängigkeit — `uv sync` reicht.
+tippecanoe + tile-join braucht nur, wer mit `tiler: tippecanoe` gegenrechnen will.
 (`ogr2ogr`/gdal-bin nicht nötig — OSM-PBF wird direkt via pyogrio gelesen.)
 
 ## Szenarien
@@ -56,6 +58,9 @@ sc8 braucht die UBA-Lärm-fgb unter `data/raw/laerm/` (statisch, verlinkt).
 
 Gemessen beim Jahres-Update 2026-07 (WSL2, lokale SSD). Reihenfolge = typischer
 Update-Ablauf; accidents- und osm-Strang sind unabhängig und können parallel laufen.
+Die Kachel-Anteile sind seit manby (2026-11) 2–16× kürzer — nur das Kacheln, gleiche Eingaben:
+alle 24 Ebenen 25,5 → 9,6 min; Unfälle einzeln 76 → 26 s, Cluster 94 → 42 s, Merkmals-Cluster
+84 → 9 s, OSM zusammen 5,5 → 0,8 min, Lärm 8,9 → 6,1 min, movebis 3,4 → 1,2 min.
 
 | Schritt | Dauer | Anmerkung |
 | --- | --- | --- |

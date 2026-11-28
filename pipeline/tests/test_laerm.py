@@ -10,6 +10,8 @@ from shapely.geometry import box
 from unfallkarte import laerm, tiles
 from unfallkarte.config import load_yaml
 
+TILE = " ".join(tiles._tiler("tile"))  # manby bzw. tippecanoe (tiles.yaml `tiler`)
+
 
 def test_variants_wired_to_sources_and_layers() -> None:
     datasets = load_yaml("sources.yaml")["datasets"]
@@ -57,4 +59,4 @@ def test_build_dry_run_constructs_command(capsys) -> None:
     out = laerm.build("laerm_den", dry_run=True)
     captured = capsys.readouterr().out
     assert out.name == "laerm_den.pmtiles" and out.parent.name == "noise"
-    assert "tippecanoe" in captured and "-l laerm_hlq_den-polys" in captured
+    assert TILE in captured and "-l laerm_hlq_den-polys" in captured

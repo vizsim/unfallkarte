@@ -314,7 +314,8 @@ Die Schritte 1b, 2 und 3 aus der Planung sind erledigt (siehe oben). Offen:
    (Rust-Nachbau von tippecanoe, MLT über mlt-core): Stichprobe Berlin z11–13 mit dem Profil
    `accidents_single` — 427 Kacheln, 398.934 Features, 0 Abweichungen gegenüber tippecanoe 2.78
    (MVT und MLT, MLT mit dem Browser-Decoder, alle Attribute `number`), gzip -6 aller Kacheln
-   −41 %, 5,6 → 1,8 s. Plan in TODO.md („MLT-Nacharbeiten / manby").
+   −41 %, 5,6 → 1,8 s. Plan in TODO.md („MLT-Nacharbeiten / manby"). Stufe 1 (manby baut
+   alle Ebenen, weiter MVT) seit 2026-11-28: alle 24 Archive geprüft, Ergebnis in DONE.md.
 3. **Cluster-Datei** (`combined_cluster.pmtiles`) genauso umstellen — kleiner (7 MB), Gewinn
    entsprechend geringer.
 4. Optional: **Upstream-Issue bei freestiler** (INT_32-Spalten, gzip-Stufe, Puffer-Option).
