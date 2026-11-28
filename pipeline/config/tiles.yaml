@@ -22,6 +22,9 @@ profiles:
   # sonst an (es prüft jedes im Style benutzte Feld gegen die Tile-Metadaten).
   accidents_single:
     layer: accidents
+    # MLT statt MVT (nur manby): Kachel für Kachel gleiche Features, Viewport in den Städten −41 … −44 %
+    # gzip gegenüber MVT; auch der ältere Decoder von routing_bulk (mlt 1.1.12) liest sie (DONE.md).
+    tile_format: mlt
     minzoom: 11
     maxzoom: 13
     drop_rate: 0
@@ -254,13 +257,11 @@ profiles:
     force_feature_limit: true
 accidents_build:
   grouped_geojson: "accidents_grouped.geojson.gz"   # Zwischenstand in data/raw/accidents/
-  single_output: "accidents_single.pmtiles"          # MVT, nur Eingabe der MLT-Umwandlung: data/raw/accidents/
-  # MLT-Variante der Einzel-Unfälle (docs/MLT_EVALUATION.md): tippecanoe baut weiter MVT, danach
-  # wandelt tools/mlt/mvt-to-mlt.mjs Kachel für Kachel um. EIGENER Dateiname statt Ersetzen —
-  # eine noch gecachte alte Seite läse MLT-Kacheln sonst als MVT. Frontend-Vertrag: derselbe
-  # Name steht in sources.yaml und ACCIDENT_SOURCES (js/mapdata/resolveSources.js).
-  # Leer lassen/entfernen = kein MLT.
-  single_mlt_output: "accidents_single_mlt.pmtiles"
+  # Einzel-Unfälle als MLT (Profil accidents_single, `tile_format: mlt` — manby schreibt direkt
+  # MapLibre Tiles, docs/MLT_EVALUATION.md). Der Name trägt `_mlt`, weil eine noch gecachte alte
+  # Seite MLT-Kacheln sonst als MVT läse. Frontend-Vertrag: derselbe Name steht in sources.yaml
+  # und ACCIDENT_SOURCES (js/mapdata/resolveSources.js, `encoding: "mlt"`).
+  single_output: "accidents_single_mlt.pmtiles"
   cluster_output: "combined_cluster.pmtiles"
   cluster_profiles: ["clusters_6_8", "clusters_9_11"]
   # Cluster für die Merkmals-Ansichten (Unfalltyp, Unfallart, Jahr, Beteiligung): EIGENE Datei, die

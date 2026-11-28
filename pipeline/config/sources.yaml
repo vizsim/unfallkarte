@@ -9,8 +9,9 @@
 
 datasets:
   accidents_single:
-    # MLT (MapLibre Tiles), umgewandelt aus der MVT-Datei accidents_single.pmtiles — siehe
-    # accidents_build.single_mlt_output in tiles.yaml. Frontend: ACCIDENT_SOURCES (encoding "mlt").
+    # MLT (MapLibre Tiles), von manby direkt geschrieben — siehe accidents_build.single_output und
+    # Profil accidents_single (`tile_format: mlt`) in tiles.yaml. Frontend: ACCIDENT_SOURCES
+    # (encoding "mlt"). Auch routing_bulk liest diese Datei.
     file: "accidents/accidents_single_mlt.pmtiles"
     label: "Unfalldaten"
     attribution: "Unfallatlas der Statistischen Ämter (dl-de/by-2-0)"

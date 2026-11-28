@@ -343,6 +343,20 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **Unfälle direkt als MLT aus manby** (2026-11-28, Stufe 2) — Profil `accidents_single` mit
+      `tile_format: mlt` (neuer Profil-Schlüssel → `--tile-format=mlt`, nur mit manby, sonst
+      Abbruch); `accidents_single_mlt.pmtiles` unter demselben Namen, Frontend unverändert. Weg:
+      die MVT-Zwischendatei, `tools/mlt/mvt-to-mlt.mjs` (zuletzt in `a5d4f7a`) und
+      `unfallkarte accidents mlt`; `tools/mlt/lib.mjs` bleibt (Report-Fixtures, Vergleiche).
+      **Geprüft** mit `diff-archives.mjs`: gleich gegenüber der MVT und der bisherigen MLT (48.667
+      Kacheln, kein BigInt), auch mit dem älteren Decoder von routing_bulk (`--mlt-decoder`,
+      `@maplibre/mlt` 1.1.12 in MapLibre 6.3), das dieselbe Datei lädt. Web-Suite grün (92 passed).
+      **Größe:** Archiv 71,6 → 58,6 MB (MVT 91,6); Viewport 3×3 gzip gegenüber MVT jetzt −41 … −44 %
+      in den Städten statt −25 … −28 % (Berlin z11 1020 KB: 735 → 576 KB), Görlitz −37 %.
+      **Ladezeit** (Pages-ähnlich, lokal, Mobilfunk 1,6 Mbit/s / 150 ms, Berlin z11, 7 Läufe, nur
+      die Unfall-MLT verschieden): erster Unfallpunkt 7,26 → 6,77 s (Spannen überlappen nicht),
+      fertige Ansicht 12,52 → 11,64 s, eigene Herkunft 1256 → 1069 KB; Legende unverändert 4,10 s.
+      `accidents tiles` dauert ~4 statt ~12 min.
 - [x] **Kacheln mit manby statt tippecanoe** (2026-11-28, Stufe 1 von „MLT-Nacharbeiten / manby")
       — `tiler: manby` in `tiles.yaml`; manby 0.2.11 (Rust-Nachbau von tippecanoe 2.82) ist exakt
       gepinnte uv-Abhängigkeit, aus tile-join wird `manby join`, weiter MVT. **Geprüft:** alle 24

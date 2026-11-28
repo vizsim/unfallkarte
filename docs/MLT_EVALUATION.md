@@ -308,7 +308,9 @@ Die Schritte 1b, 2 und 3 aus der Planung sind erledigt (siehe oben). Offen:
 1. ~~**MVT-Zwischenstand aus dem Deploy nehmen**~~ — erledigt 2026-11-27: liegt in
    `data/raw/accidents/`, `deploy` schließt `raw/` aus. Die alte Datei auf B2 bleibt bis zum
    manby-Umstieg liegen (von Hand löschen, `b2 sync` löscht nichts).
-2. **Stärkerer Encoder** (Java-Referenz bzw. Rust aus `maplibre-tile-spec`: RLE, Wörterbuch,
+2. ~~**Stärkerer Encoder**~~ — erledigt 2026-11-28 mit manby (mlt-core, Rust): Unfall-MLT
+   71,6 → 58,6 MB, Viewport −41 … −44 % gegenüber MVT statt −25 … −28 % (DONE.md). Planung damals:
+   (Java-Referenz bzw. Rust aus `maplibre-tile-spec`: RLE, Wörterbuch,
    FastPFOR) — nur das Pack-Werkzeug tauschen. Schätzung: 30–37 % statt 25–28 %. Achtung
    int64 → BigInt; die Prüfung im Werkzeug fängt das. **Kandidat seit 2026-11-27: manby**
    (Rust-Nachbau von tippecanoe, MLT über mlt-core): Stichprobe Berlin z11–13 mit dem Profil
@@ -327,8 +329,13 @@ Umwandlung ist vollständig geprüft, und ein besserer Encoder bleibt ein reiner
 
 ## Reproduzieren
 
-Schritt 1b/2 (auf `temp/mlt`): `node tools/mlt/mvt-to-mlt.mjs <mvt> <mlt>` bzw.
-`uv --directory pipeline run unfallkarte accidents mlt`, dann
+Seit 2026-11-28 (manby): `uv --directory pipeline run unfallkarte accidents tiles <parquet>` schreibt
+die MLT direkt; prüfen mit `node tools/tiles/diff-archives.mjs <alt> <neu>` (dekodiert, auch MVT gegen
+MLT; `--mlt-decoder=…` für einen fremden Decoder wie den von routing_bulk) und
+`node tools/mlt/compare.mjs <mvt> <mlt>` (Größen, Viewport, Dekodierzeit).
+
+Schritt 1b/2 (auf `temp/mlt`, historisch): `node tools/mlt/mvt-to-mlt.mjs <mvt> <mlt>` (Datei zuletzt
+in `a5d4f7a`) bzw. `uv --directory pipeline run unfallkarte accidents mlt` (entfernt), dann
 `node tools/mlt/compare.mjs <mvt> <mlt>`; Browser-Messung mit `tools/perf/` wie oben. Der
 Stolperstein von Schritt 1 — `@maplibre/mlt` importiert intern ohne Dateiendungen — ist dort mit
 einem Resolve-Hook gelöst (`tools/mlt/lib.mjs`), kein Bundler nötig.

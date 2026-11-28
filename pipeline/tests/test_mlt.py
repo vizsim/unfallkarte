@@ -1,4 +1,4 @@
-"""MLT-Variante der Unfall-Tiles: Werkzeug-Aufruf + Dateinamen-Vertrag (docs/MLT_EVALUATION.md)."""
+"""MLT der Unfall-Tiles: manby schreibt sie direkt + Dateinamen-Vertrag (docs/MLT_EVALUATION.md)."""
 
 from __future__ import annotations
 
@@ -10,18 +10,28 @@ from unfallkarte import tiles
 from unfallkarte.config import load_yaml
 
 
-def test_mvt_to_mlt_calls_the_node_tool(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    out = tiles.mvt_to_mlt(tmp_path / "in.pmtiles", tmp_path / "out.pmtiles", dry_run=True)
-    assert out == tmp_path / "out.pmtiles"
-    assert f"node {tiles.MVT_TO_MLT} {tmp_path / 'in.pmtiles'} {out}" in capsys.readouterr().out
-    # Pfad-Drift fangen: das Werkzeug muss dort liegen, wo die Pipeline es aufruft.
-    assert tiles.MVT_TO_MLT.is_file()
+def test_accident_profile_writes_mlt_directly(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tiles._profiles()["accidents_single"]["tile_format"] == "mlt"
+    tiles.tippecanoe("accidents_single", tmp_path / "in.geojson.gz", tmp_path / "out.pmtiles",
+                     dry_run=True)
+    out = capsys.readouterr().out
+    assert "] manby -o " in out and "--tile-format=mlt" in out
+
+
+def test_mlt_needs_manby(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # tippecanoe kann kein MLT — lieber laut abbrechen als stumm MVT unter dem MLT-Namen.
+    real = tiles.load_yaml
+    monkeypatch.setattr(tiles, "load_yaml", lambda f: {**real(f), "tiler": "tippecanoe"})
+    with pytest.raises(ValueError, match="nur manby"):
+        tiles.tippecanoe("accidents_single", tmp_path / "in", tmp_path / "out", dry_run=True)
 
 
 def test_mlt_output_has_its_own_file_name() -> None:
     # Eigener Name: eine noch gecachte alte Seite läse MLT-Kacheln sonst als MVT.
     build = load_yaml("tiles.yaml")["accidents_build"]
-    assert build["single_mlt_output"] != build["single_output"]
+    assert build["single_output"].endswith("_mlt.pmtiles")
 
 
 def test_sources_yaml_points_to_the_mlt_file() -> None:
@@ -29,4 +39,4 @@ def test_sources_yaml_points_to_the_mlt_file() -> None:
     # zeigt auf die MLT-Datei, die die Pipeline baut.
     build = load_yaml("tiles.yaml")["accidents_build"]
     single = load_yaml("sources.yaml")["datasets"]["accidents_single"]
-    assert single["file"] == f"accidents/{build['single_mlt_output']}"
+    assert single["file"] == f"accidents/{build['single_output']}"

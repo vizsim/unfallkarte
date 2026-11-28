@@ -4,6 +4,7 @@
 // Frontend). Für Werkzeug- und Formatwechsel: tippecanoe → manby, MVT → MLT (docs/TODO.md).
 //
 //   node tools/tiles/diff-archives.mjs <a.pmtiles> <b.pmtiles> [--show=5] [--ignore-number-type]
+//                                      [--mlt-decoder=<…/node_modules/@maplibre/mlt>]
 //
 // --ignore-number-type: Text, der genau eine Zahl ist ("5239940"), gilt als diese Zahl, und in den
 // vector_layers zählen nur die Feldnamen. Für tippecanoe < 2.81, das FlatGeobuf-Ganzzahlen als Text
@@ -15,8 +16,12 @@
 // als Abweichung (die Zeichenreihenfolge ändert sich), wird aber getrennt ausgewiesen.
 // Normalisiert wird nur, was das Format vorgibt: MLT-Typen (Multi-*) auf Punkt/Linie/Fläche,
 // Schlusspunkt geschlossener Ringe, fehlende Attribute = null. BigInt wird als Abweichung gemeldet.
-import { statSync } from "node:fs";
-import { decodeTile, readArchive, TILE_TYPE_MLT, TILE_TYPE_MVT } from "../mlt/lib.mjs";
+// --mlt-decoder=<Paket-Ordner von @maplibre/mlt>: MLT mit einem ANDEREN Decoder lesen, etwa dem
+// eines fremden Projekts, das dieselbe Datei lädt (routing_bulk: MapLibre 6.3 mit mlt 1.1.12).
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { decodeTile as ownDecodeTile, readArchive, TILE_TYPE_MLT, TILE_TYPE_MVT } from "../mlt/lib.mjs";
 
 const { VectorTile } = await import("@mapbox/vector-tile");
 const { PbfReader } = await import("pbf");
@@ -26,6 +31,11 @@ const args = process.argv.slice(2);
 const [pathA, pathB] = args.filter((a) => !a.startsWith("--"));
 const SHOW = Number(args.find((a) => a.startsWith("--show="))?.slice(7) ?? 5);
 const LOOSE = args.includes("--ignore-number-type");
+const DECODER_DIR = args.find((a) => a.startsWith("--mlt-decoder="))?.slice(14);
+const decodeTile = DECODER_DIR
+  ? (await import(pathToFileURL(join(DECODER_DIR, JSON.parse(readFileSync(join(DECODER_DIR, "package.json"))).main ?? "index.js")).href)).decodeTile
+  : ownDecodeTile;
+const decoderLabel = DECODER_DIR ? `@maplibre/mlt ${JSON.parse(readFileSync(join(DECODER_DIR, "package.json"))).version}` : "eigener Decoder";
 if (!pathA || !pathB) {
   console.error("node tools/tiles/diff-archives.mjs <a.pmtiles> <b.pmtiles> [--show=5] [--ignore-number-type]");
   process.exit(2);
@@ -121,6 +131,7 @@ let differences = 0;
 
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`;
 out.push(`A ${pathA} (${mb(statSync(pathA).size)})`, `B ${pathB} (${mb(statSync(pathB).size)})`);
+if (DECODER_DIR) out.push(`MLT-Decoder: ${decoderLabel} (${DECODER_DIR})`);
 
 // Kopf
 const HEAD = ["tileType", "tileCompression", "minZoom", "maxZoom", "minLon", "minLat", "maxLon", "maxLat", "centerZoom"];

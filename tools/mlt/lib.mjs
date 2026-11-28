@@ -1,6 +1,7 @@
-// lib.mjs — gemeinsame Teile der MLT-Werkzeuge (mvt-to-mlt.mjs, compare.mjs):
-// PMTiles v3 lesen/schreiben, MVT dekodieren, MLT kodieren/dekodieren.
-// Hintergrund: docs/MLT_EVALUATION.md.
+// lib.mjs — gemeinsame Teile der Kachel-Werkzeuge (compare.mjs, tools/tiles/diff-archives.mjs,
+// Report-Fixtures in tests/fixtures/report/tiles.mjs): PMTiles v3 lesen/schreiben, MVT dekodieren,
+// MLT kodieren/dekodieren. Die Unfall-MLT baut seit 2026-11-28 manby direkt; der frühere Konverter
+// mvt-to-mlt.mjs liegt in der Git-Historie (zuletzt in a5d4f7a). Hintergrund: docs/MLT_EVALUATION.md.
 import { openSync, readSync, writeSync, closeSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { gunzipSync, gzipSync } from "node:zlib";

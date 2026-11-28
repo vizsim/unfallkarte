@@ -123,11 +123,8 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 ## Daten / Pipeline
 
 - [ ] **MLT-Nacharbeiten / manby** (siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md), „Nächste
-      Schritte"). Stufe 1 (tippecanoe → manby, MVT) erledigt 2026-11-28 (DONE.md). Offen:
-      (2) **Unfälle direkt als MLT** — manby `--tile-format=mlt` (mlt-core) schreibt
-      `accidents_single_mlt.pmtiles` unter demselben Namen, der JS-Konverter entfällt; Stichprobe
-      Berlin −41 % gzip statt −25 %, 0 Abweichungen, kein BigInt. Vorher prüfen, ob `routing_bulk`
-      (liest dieselbe Datei, MapLibre ^6.3) die Kodierung dekodiert.
+      Schritte"). Stufe 1 (tippecanoe → manby, MVT) und Stufe 2 (Unfälle direkt als MLT, Konverter
+      weg) erledigt 2026-11-28 (DONE.md). Offen:
       (3) **Cluster + große Ebenen als MLT**, je Ebene neuer Dateiname + `encoding`. Einmalig:
       Format aus `sources.yaml`/Manifest an `addSource` (Kontext-Ebenen nehmen den Dateipfad aus
       dem Manifest) — **Frontend zuerst** ausrollen, Daten frühestens 10 min später (Pages-Cache),

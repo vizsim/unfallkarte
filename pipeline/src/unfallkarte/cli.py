@@ -92,7 +92,7 @@ def accidents_tiles(
     parquet: str = typer.Argument(..., help="Pfad zum accidents_*.parquet"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Kommandos nur zeigen"),
 ) -> None:
-    """Baut accidents_single.pmtiles + combined_cluster.pmtiles (Tippecanoe)."""
+    """Baut accidents_single_mlt.pmtiles (MLT) + die Cluster-PMTiles (manby)."""
     from pathlib import Path
 
     from unfallkarte import tiles
@@ -114,21 +114,6 @@ def accidents_cluster_modes(
 
     out = tiles.build_cluster_modes(Path(parquet), dry_run=dry_run)
     typer.secho(f"cluster_modes: {out}", fg=typer.colors.GREEN)
-
-
-@accidents_app.command("mlt")
-def accidents_mlt(
-    dry_run: bool = typer.Option(False, "--dry-run", help="Kommando nur zeigen"),
-) -> None:
-    """Wandelt das vorhandene raw/accidents/accidents_single.pmtiles nach MLT um (ohne Tilen)."""
-    from unfallkarte import tiles
-
-    out = tiles.convert_accident_tiles_to_mlt(dry_run=dry_run)
-    if out is None:
-        msg = "accidents_build.single_mlt_output ist nicht gesetzt — nichts zu tun."
-        typer.secho(msg, fg=typer.colors.YELLOW)
-        return
-    typer.secho(f"single_mlt: {out}", fg=typer.colors.GREEN)
 
 
 # --- publish (Veröffentlichung auf data.vizsim.de) ---

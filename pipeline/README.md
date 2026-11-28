@@ -66,7 +66,7 @@ alle 24 Ebenen 25,5 → 9,6 min; Unfälle einzeln 76 → 26 s, Cluster 94 → 42
 | --- | --- | --- |
 | `accidents fetch` | Sekunden/Jahr | ~13 MB ZIP pro Jahr |
 | `accidents build` | ~2 min | 9 Jahre, 2,2 Mio. Zeilen → GeoParquet |
-| `accidents tiles` | ~12 min | single ~6 min, cluster ~4 min, Merkmals-Cluster ~2 min (Tippecanoe) |
+| `accidents tiles` | ~4 min | seit manby (2026-11-28): GeoJSON-Export ~2 min, Einzel-Unfälle direkt als MLT ~40 s, Cluster ~40 s, Merkmals-Cluster ~1 min (vorher ~12 min mit tippecanoe + Umwandlung) |
 | `accidents cluster-modes` | ~2 min | nur `cluster_modes.pmtiles` (Summe je Unfalltyp/-art/Jahr/Beteiligung); 2,2 GB RAM |
 | `osm fetch` | ~10 min | 4,5 GB Geofabrik-PBF (netzabhängig) |
 | `osm build all` | ~20 min | 6 Layer; je Layer osmium-Filter über die volle PBF + Tippecanoe |

@@ -15,13 +15,9 @@ from pathlib import Path
 from shutil import which
 from typing import Any
 
-from unfallkarte.config import get_paths, load_yaml, repo_root
+from unfallkarte.config import get_paths, load_yaml
 
 _CFG = "tiles.yaml"
-
-# Formatwechsel MVT -> MLT (docs/MLT_EVALUATION.md): ein Node-Werkzeug im Repo-Root, weil es die
-# npm-Abhängigkeiten des Frontends nutzt (@maplibre/mlt exakt gepinnt = Decoder in MapLibre).
-MVT_TO_MLT = repo_root().parent / "tools" / "mlt" / "mvt-to-mlt.mjs"
 
 
 def _profiles() -> dict[str, Any]:
@@ -94,6 +90,10 @@ def _profile_args(profile: dict[str, Any], layer_override: str | None = None) ->
     if "feature_filter" in profile:
         # tippecanoe -j: per-Layer GL-Filter (unterstützt "$zoom") → zoom-abhängiges Droppen.
         args += ["-j", json.dumps(profile["feature_filter"], separators=(",", ":"))]
+    if "tile_format" in profile:
+        # nur manby: "mlt" = MapLibre Tiles (mlt-core) statt MVT. Frontend-Vertrag: die Quelle
+        # braucht `encoding: "mlt"` und einen eigenen Dateinamen (docs/MLT_EVALUATION.md).
+        args.append(f"--tile-format={profile['tile_format']}")
     return args
 
 
@@ -119,6 +119,9 @@ def tippecanoe(
     """`overrides` ersetzt einzelne Profil-Schlüssel (z. B. erst zur Laufzeit bekannte
     accumulate-/include-Listen), ohne das Profil zu kopieren."""
     profile = {**_profiles()[profile_name], **(overrides or {})}
+    fmt = profile.get("tile_format", "mvt")
+    if fmt != "mvt" and _tiler("tile") != _TILERS["manby"]["tile"]:
+        raise ValueError(f"Profil {profile_name}: tile_format {fmt} kann nur manby")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         *_tiler("tile"), "-o", str(output_path),
@@ -144,28 +147,6 @@ def tile_join(
     _run(cmd, dry_run=dry_run)
     return output_path
 
-
-def mvt_to_mlt(src: Path, dst: Path, *, dry_run: bool = False) -> Path:
-    """MVT-PMTiles (tippecanoe) -> MLT-PMTiles. Es ändert sich nur das Kachelformat; das Werkzeug
-    liest jede Kachel zurück, vergleicht sie mit dem Original und bricht bei Abweichung ab."""
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    _run(["node", str(MVT_TO_MLT), str(src), str(dst)], dry_run=dry_run)
-    return dst
-
-
-def convert_accident_tiles_to_mlt(*, dry_run: bool = False) -> Path | None:
-    """Einzel-Unfälle nach MLT, wenn `accidents_build.single_mlt_output` gesetzt ist.
-
-    Eigener CLI-Schritt (`unfallkarte accidents mlt`), damit sich das Format ohne erneutes
-    Tilen (~2 min tippecanoe + GeoJSON-Export) umstellen lässt.
-    """
-    cfg = load_yaml(_CFG)["accidents_build"]
-    if not cfg.get("single_mlt_output"):
-        return None
-    paths = get_paths()
-    src = paths.raw / "accidents" / cfg["single_output"]  # MVT-Zwischenstand, nicht im Deploy
-    dst = paths.out("accidents") / cfg["single_mlt_output"]
-    return mvt_to_mlt(src, dst, dry_run=dry_run)
 
 
 def write_grouped_geojson(parquet: Path, out_gz: Path) -> Path:
@@ -298,12 +279,11 @@ def build_multi_layer(
 
 
 def build_accident_tiles(parquet: Path, *, dry_run: bool = False) -> dict[str, Path]:
-    """Voller Accident-Tiles-Build: grouped GeoJSON -> single + Cluster-PMTiles.
+    """Voller Accident-Tiles-Build: grouped GeoJSON -> Einzel-Unfälle + Cluster-PMTiles.
 
-    Reproduziert accidents_single.pmtiles und combined_cluster.pmtiles, dazu die MLT-Variante
-    der Einzel-Unfälle, falls konfiguriert. Die MVT-Datei liest seit der MLT-Umstellung keine
-    Seite mehr: sie liegt als Eingabe der Umwandlung in raw/accidents/ (bleibt für
-    `accidents mlt` ohne neues Tilen, geht nicht ins Deploy).
+    Die Einzel-Unfälle schreibt manby direkt als MLT (Profil accidents_single, `tile_format`);
+    eine MVT-Zwischendatei und die Umwandlung per tools/mlt/mvt-to-mlt.mjs gibt es seit
+    2026-11-28 nicht mehr (docs/MLT_EVALUATION.md).
     """
     cfg = load_yaml(_CFG)["accidents_build"]
     paths = get_paths()
@@ -313,7 +293,7 @@ def build_accident_tiles(parquet: Path, *, dry_run: bool = False) -> dict[str, P
     grouped = write_grouped_geojson(parquet, raw / cfg["grouped_geojson"])
 
     single = tippecanoe(
-        "accidents_single", grouped, raw / cfg["single_output"], dry_run=dry_run
+        "accidents_single", grouped, out_dir / cfg["single_output"], dry_run=dry_run
     )
 
     tmp_parts: list[Path] = []
@@ -329,7 +309,4 @@ def build_accident_tiles(parquet: Path, *, dry_run: bool = False) -> dict[str, P
     out = {"single": single, "cluster": combined}
     if cfg.get("cluster_modes_output"):
         out["cluster_modes"] = build_cluster_modes(parquet, dry_run=dry_run)
-    single_mlt = convert_accident_tiles_to_mlt(dry_run=dry_run)
-    if single_mlt:
-        out["single_mlt"] = single_mlt
     return out
