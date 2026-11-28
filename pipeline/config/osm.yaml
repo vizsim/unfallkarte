@@ -10,7 +10,8 @@
 # `osmium_filter` = Liste von tags-filter-Ausdrücken; osmconf unter config/osmconf/.
 
 geofabrik:
-  url: "https://download.geofabrik.de/europe/germany-latest.osm.pbf"
+  # seit spätestens 2026-11-28 leitet Geofabrik /europe/germany-latest.osm.pbf per 301 hierher um
+  url: "https://download.geofabrik.de/europe/germany/germany-latest.osm.pbf"
   pbf: "germany-latest.osm.pbf"   # nach data/raw/osm/
 
 layers:

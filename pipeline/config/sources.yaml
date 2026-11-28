@@ -195,8 +195,10 @@ datasets:
     attribution: "© OpenBikeSensor-Community (Portale)"
     date: obs             # Harvest-Datum (Build-Zeit; Portale liefern laufend neue Messungen)
     # Öffentliche OBS-Portale (api/export/events) — DACH-weit gezogen, dann auf DE geclippt.
-    # Stand 2026-06: nantes.1metre.fr (FR, down) + openbikesensor.hlrs.de (offline) ausgelassen;
-    # obs.adfc-ac.de liefert derzeit 404 → wird beim Fetch übersprungen (bleibt drin für Wiederkehr).
+    # Ausgelassen (tot): nantes.1metre.fr (FR), openbikesensor.hlrs.de, obs.adfc-ac.de (2026-06 404,
+    # 2026-11 keine Antwort; auch obs.ac existiert nicht mehr). Letzter Aachener Abzug nur als Beleg in
+    # raw/obs/_archive_2025-06-11_adfc-ac.geojson, bewusst nicht in der Karte. Portal-Suche 2026-11-28
+    # (Forum, Web): keine neuen Portale.
     portals:
       - "https://obs.adfc-brandenburg.de/"
       - "https://obs.adfc-bw.de/"
@@ -205,7 +207,6 @@ datasets:
       - "https://obs.adfc-niedersachsen.de/"
       - "https://obs.adfc-osnabrueck.de/"
       - "https://obs.adfc-luebeck.de/"
-      - "https://obs.adfc-ac.de/"
       - "https://obs.radentscheid-essen.de/"
       - "https://obs-portal.pub.solar/"
       - "https://portal.openbikesensor.org/"

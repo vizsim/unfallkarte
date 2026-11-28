@@ -129,7 +129,9 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
       Manifest) nach `main` pushen → CI grün gegen das alte B2-Manifest, Pages deployt das Frontend,
       die Cluster schalten damit schon um (ihr Name steht im Code); (2) frühestens 10 min später
       `unfallkarte manifest` + `deploy` → die 7 Ebenen und 6 Szenarien schalten auf MLT; (3) den
-      Golden-Commit pushen. Danach neue Daten rechnen; die alten MVT-Dateien auf B2
+      Rest von `temp/manby` pushen (Golden-Commit `2ba0270` und was danach kommt). Die neu
+      gerechneten Daten (OSM 27.11., Telraam, OBS) laden die Deploys in (0) und (2) gleich mit
+      hoch. Die alten MVT-Dateien auf B2
       (`accidents/accidents_single.pmtiles`, `combined_cluster.pmtiles`, `cluster_modes.pmtiles` + die
       13 alten Namen) später von Hand löschen (`b2 sync` löscht nicht; liest danach niemand mehr).
 - [ ] **MLT für die übrigen Ebenen** (Stufe 3c, siehe [`MLT_EVALUATION.md`](MLT_EVALUATION.md);
@@ -137,7 +139,8 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
       (3c) **Fremd gelesene Ebenen:** Schulen, Haltestellen, Querungen, Tempolimit (2) lesen
       routing_bulk (MapLibre 6.3, liest MLT) und wer-ist-zustaendig (5.6, KEIN MLT); HVS liest svz
       (5.6). Umbenennen hieße: die fremde MVT veraltet still. Entweder doppelt bauen (MVT + MLT)
-      oder die Projekte umstellen (≥ 5.12).
+      oder die Projekte umstellen (≥ 5.12). **Zurückgestellt** (Entscheidung 2026-11-28): bleiben
+      vorerst MVT, später zusammen mit den fremden Projekten umstellen.
       **Bleiben MVT:** Lärm (MLT in Berlin +13 … +21 % und 3× langsamer dekodiert), Uber (−18 %,
       aber 2,6× langsamer) — mit neuer manby-Version erneut messen (`tools/mlt/compare.mjs`).
       Optional: manby-Issues zu Join+MLT (dann `mlt_join.py` wieder durch `manby join` ersetzen,
