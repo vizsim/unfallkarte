@@ -4,8 +4,8 @@ Python-Pipeline (uv) für die Unfallkarte: Unfalldaten laden/harmonisieren, OSM-
 Kontextlayer bauen, Szenarien rechnen, PMTiles erzeugen und nach B2 deployen.
 Ersetzt die früheren Jupyter-Notebooks (Refactor abgeschlossen).
 
-Historie & Begründung: `../docs/REFACTORING_PLAN.md`. Regeln: `../CLAUDE.md`.
-Offene Punkte: `../docs/TODO.md`.
+Regeln: `../CLAUDE.md`. Offene Punkte: `../docs/TODO.md`, Erledigtes mit Begründung:
+`../docs/DONE.md`.
 
 ## Setup
 

@@ -4,9 +4,10 @@ Interaktive Webkarte für Verkehrsunfälle in Deutschland (Unfallatlas). Die fr�
 Notebook-Verarbeitung ist zu einer wartbaren Python-Pipeline umgebaut (Refactor
 abgeschlossen). **Offene Punkte stehen ausschließlich in `docs/TODO.md`.** Was erledigt ist,
 zieht beim Abhaken samt Datum, Begründung und Messwerten nach `docs/DONE.md` um (gleiche
-Gliederung) — die TODO bleibt kurz. `docs/REFACTORING_PLAN.md` ist reine Historie — was
-umgebaut wurde und warum (CRS, Bucket-Struktur, Local-first, keyless, AGPL); dort nichts mehr
-als offen führen.
+Gliederung) — die TODO bleibt kurz. Fachdokumente (`docs/MLT_EVALUATION.md`,
+`docs/PERFORMANCE_PLAN.md`, `docs/ANALYSE_REPORT.md`) halten Begründung, Zahlen und Methode —
+offene Punkte auch dort nur als Verweis auf die TODO. Den alten Refactoring-Plan (Notebooks →
+Pipeline) gibt es nur noch in der Git-Historie (Tag `v2025`).
 Überblick: `README.md`.
 Diese Datei = die Regeln, die in JEDER Session gelten.
 
@@ -137,11 +138,11 @@ wird direkt mit pyogrio gelesen, das GDAL mitbringt.)
 - **Local-first + B2-Fallback:** Frontend probt `./data/<file>`, fällt bei 404 auf B2 zurück.
   Steuerung über ein generiertes `manifest.json` (local-first gelesen, sonst aus dem Bucket),
   gespeist aus `pipeline/config/sources.yaml`.
-- **Bucket `unfallkarte-data-v2`** (public + CORS), Subfolder `accidents/ osm/ scenarios/`.
-  `b2 sync` spiegelt den lokalen `data/`-Baum 1:1 → Pfade lokal == remote. Stabile Dateinamen
-  (kein Datum im Namen), Datum lebt im Manifest. Einziger Legacy-Layer: Uber-uspeed läuft
-  noch vom alten Bucket `unfallkarte-data` (siehe `LEGACY` in `js/mapdata/addSources.js`);
-  Lärm/OBS/HVS sind in die Pipeline migriert.
+- **Bucket `unfallkarte-data-v2`** (public + CORS), ein Subfolder je Quelle (`accidents/`,
+  `osm/`, `scenarios/`, `census/`, `noise/`, …; `raw/` geht nicht mit). `b2 sync` spiegelt den
+  lokalen `data/`-Baum 1:1 → Pfade lokal == remote. Stabile Dateinamen (kein Datum im Namen),
+  Datum lebt im Manifest. Alle Layer kommen aus der Pipeline; das alte Bucket
+  `unfallkarte-data` liest die Karte nicht mehr (fremde Projekte schon, TODO „Aufräumen").
 - **MLT-Ebenen:** `encoding: mlt` + Dateiname `*_mlt.pmtiles` in `sources.yaml` (pytest prüft
   beides zusammen), gebaut per `tile_format: mlt` (Profil bzw. `osm.yaml`). Das Frontend nimmt
   das Format aus dem Manifest — außer bei den Unfall-Quellen samt Clustern (`ACCIDENT_SOURCES`,
@@ -169,8 +170,9 @@ wird direkt mit pyogrio gelesen, das GDAL mitbringt.)
   danach Deploy des getesteten `dist/` nach GitHub Pages (nur hinter grünen Frontend-Tests).
 
 ## Vorgehen
-- Refactor abgeschlossen: accidents (2017–2024), OSM-Layer und alle Szenarien (1/2/3/6/8/9)
-  sind portiert, gebaut und deployt; Frontend keyless mit Local-first/B2.
+- Refactor abgeschlossen: accidents (Karte 2017–2025, Veröffentlichung ab 2016), OSM-Layer und
+  alle Szenarien (1/2/3/6/8/9) sind portiert, gebaut und deployt; Frontend keyless mit
+  Local-first/B2.
 - Kleine, fokussierte Commits auf `main` — ein Push dorthin wird nach grünen Frontend-Tests
   automatisch nach GitHub Pages deployt (vizsim.de/unfallkarte/), ist also ein
   Produktiv-Deploy. Größere

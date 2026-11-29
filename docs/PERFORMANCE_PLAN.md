@@ -1,8 +1,12 @@
 # Initiale Ladezeit — Plan, Messungen, offene Punkte
 
-Stand: **2026-09-24**. Der Plan vom 20.09. war eine Analyse ohne Zahlen; seither ist Stufe 0
-(messen) durchgeführt und die Stufen 2, 3, 4 (Vite) und 7 (Startpfad) sind gebaut, getestet und
-deployt. Was hier als Zahl steht, ist gemessen — Schätzungen sind als solche gekennzeichnet.
+Stand: **2026-11-29**. Stufe 0 (messen) und die Stufen 2, 3, 4 (Vite) und 7 (Startpfad) sind
+gebaut, getestet und live; dazu seit Oktober/November D3 (Torten, DONE.md) und MLT für die
+Unfall-, Cluster- und weitere Kacheln ([`MLT_EVALUATION.md`](MLT_EVALUATION.md)). Offen ist vor
+allem Stufe 1 (CDN-Cache). Was hier als Zahl steht, ist gemessen — Schätzungen sind als solche
+gekennzeichnet. Die Maßnahmen-IDs (A1 … E4, so auch in TODO und DONE) stehen im
+[Maßnahmenkatalog](#maßnahmenkatalog) am Ende; sie stammen aus dem Performance-Report vom
+24.09.2026, der nur noch in der Git-Historie liegt.
 
 Offene Punkte daraus stehen in `docs/TODO.md` (Abschnitt „Ladezeit / Laufzeit“).
 
@@ -210,8 +214,8 @@ Zurückgestellt:
 
 ## Stufe 7 — Startpfad: Legende und Unfall-Kacheln entkoppelt (2026-09-24)
 
-Aus dem [Performance-Report vom 24.09.](PERFORMANCE_REPORT_2026-09-24.md) (Maßnahmen A1 + A2,
-dort im Labor mit synthetischen Daten gemessen). Hier nachgemessen mit **echten Daten von B2** (TTFB von hier ~0,18 s,
+Aus dem Performance-Report vom 24.09. (Maßnahmen A1 + A2, dort im Labor mit synthetischen Daten
+gemessen). Hier nachgemessen mit **echten Daten von B2** (TTFB von hier ~0,18 s,
 `cf-cache-status: DYNAMIC`), MLT-Unfallkacheln, Pages-ähnlicher Server, je 7 Läufe, Median
 (Spanne).
 
@@ -304,8 +308,81 @@ Kontext je Lauf, Aufwärmlauf je Arm). Vorher lagen sie nur im Scratchpad der je
 
 ---
 
+## Maßnahmenkatalog
+
+Aus dem Performance-Report vom 24.09.2026 (Commit `50d7fd5`; Labor mit synthetischen Daten und
+nachgebauten Hosts, dazu ein Vergleich mit OpenTrailMap und dem OSM-US-Tileservice). Laborwerte
+gelten für das Mobilfunkprofil (1,6 Mbit/s / 150 ms) mit 250 ms B2-TTFB; absolute Zahlen sind
+Laborzahlen, die Richtung haben die echten Messungen in Stufe 7 bestätigt. Offene Punkte stehen
+in `docs/TODO.md` („Ladezeit / Laufzeit"), Erledigtes in `DONE.md`.
+
+| ID | Maßnahme | Stand | Nutzen (Labor, sofern nicht anders gesagt) |
+|---|---|---|---|
+| A1 | UI + Permalink bei `style.load` statt `load` | erledigt (Stufe 7) | Legende −2,5 s, erster Punkt −1,4 s (echt) |
+| A2 | PMTiles-Ranges mit `cache: "no-store"` | erledigt (Stufe 7) | fertig −1,4 s, Städtesprung −40 % (echt) |
+| A5 | `validateStyle: false` in Produktion, Validierung in der CI (OTM-Muster) | Idee | ms-Bereich, nicht gemessen; nur zusammen mit der CI-Prüfung |
+| A6 | `fadeDuration: 0` (OTM-Muster) | verworfen als Ladezeit-Hebel | kein Effekt (9,23 gegen 9,25 s), nur weniger Einblend-Frames |
+| A7 | Mapillary-TS-Layer mit `visibility: "none"` anlegen | TODO | keine Mapillary-Anfragen, wenn ein Link direkt auf z ≥ 14 zeigt |
+| B1 | Cache Rule für `tiles.vizsim.de` + Purge im Deploy (= Stufe 1) | TODO | Start nach A2 nur −0,13 s; Pannen/Zoomen: jede neue Kachel 170–440 → ~20–90 ms (abgeleitet) |
+| B2 | Versionierte Dateinamen + `immutable` statt Purge | Idee | kein Mischzustand, kein Purge-Token; bricht aber den Vertrag „stabile Dateinamen" |
+| B3 | ZXY-Kacheln über einen Cloudflare Worker (OSM-US-Muster) | TODO, später | erster Punkt −0,8 … −0,9 s ggü. A1 + A2, Browser-Cache wirkt; Free 100.000 Anfragen/Tag, Cache-Treffer zählen mit |
+| B4 | Brotli + `immutable` für die App | TODO, später | −21 … −56 KB ≈ 0,1–0,3 s; Pages liefert kein Brotli |
+| C1 | z11-Einzelpunkt-Kacheln begrenzen oder Einzelpunkte erst ab z12 | TODO | mittel–hoch in Städten bei z11; **inhaltliche** Entscheidung (Legende, Zähler, Zoom-Hinweise) |
+| C2 | `Ist*`-Flags als eine Bitmaske bzw. Nullen weglassen | Idee | −5,4 % bzw. −2,9 % gzip — kaum der Mühe wert |
+| C3 | Kacheln mit zopfli nachkomprimieren | TODO, später | −6,3 % je Kachel, längerer Build |
+| D1 | Zähler nur einmal je Bewegung (auf `idle`) | TODO | bis −50 % Blockierzeit |
+| D2 | Zähler im Web Worker | TODO, später | die lange Task (~1 s bei CPU ×4) entfällt; Filterlogik dann doppelt |
+| D3 | Torten-Bilder quantisieren | erledigt 2026-11-07 | Option D3b (2 %) im TODO |
+| E1 | Lazy-Chunks für Registry-Definitionen (= Stufe 5) | TODO, später | ~11 KB gzip ≈ 55 ms |
+| E2 | `fflate` stilllegen (nur Fallback ohne `DecompressionStream`) | TODO, später | −2,2 KB |
+| E3 | `chart.js` gezielt registrieren | überholt | chart.js ist nicht mehr im Projekt |
+| E4 | Basemap-Vorschaubilder als WebP in Anzeigegröße (heute 360 KB PNG, `thumbs/`) | TODO, später | nur beim Öffnen des Panels, mobil spürbar |
+
+**Laufzeit nach dem Start** (Labor, CPU ×4 ≈ Mittelklasse-Handy): der Unfallzähler kostet in
+dichten Gegenden 1,0–1,4 s je Aufruf und lief zweimal je Zoomschritt (z11.5: 966 + 1.366 ms);
+ein Filterwechsel dort 2,6 s bis `idle`. `querySourceFeatures` statt `queryRenderedFeatures`
+brächte nur −30 % bei mehr Komplexität (Duplikate an Kachelrändern) — D1/D2 sind besser.
+
+**B3 im Detail** (`osmus/tileservice`, `cloudflare/src/index.ts`): PMTiles in R2, ein Worker
+beantwortet `/<tileset>/<z>/<x>/<y>.mvt` und die TileJSON, hält Kopf und Verzeichnisse im
+Speicher und legt Kacheln mit `Cache-Control: public, max-age=86400` in den Edge-Cache. Beim
+Lesen prüft er die ETag gegen R2 — ein ersetztes Archiv merkt er, gemischte Byte-Bereiche gibt es
+nicht (höchstens einen Tag lang teils alte, teils neue Kacheln). Ohne Worker ginge ZXY auch
+statisch (`-e`-Verzeichnis nach B2, ~50.000 Dateien allein für die Unfälle). Local-first bliebe:
+in der Entwicklung weiter `pmtiles://./data/…`.
+
+**Cloudflare, zu B1:** `.pmtiles` steht nicht auf der Liste der Endungen, die Cloudflare von sich
+aus cacht — eine Cache Rule ist Pflicht; Free/Pro/Business cachen bis 512 MB je Datei. Ohne
+„Origin Range Requests" (Cache Rules, seit 2026-09-02) lässt Cloudflare beim ersten Miss den
+`Range`-Header weg und zieht die ganze Datei; mit der Option holt es 1-MiB-Blöcke — dann ist der
+Purge nach einem Deploy noch wichtiger, sonst mischen sich alte und neue Blöcke.
+
+**Gemessen und verworfen** (Labor): den PMTiles-Kopf früher anstoßen (kein Effekt, der Kopf ist
+ohnehin vor dem Bedarf da); TileJSON und Glyphen per `<link rel="preload">` (bringt nichts,
+`style.load` kommt +0,35 s später, weil die Preloads MapLibre Bandbreite nehmen); Feature-IDs
+für feature-state (+24 % Kachelgröße); die Karte erst bei `window.load` starten (OTM-Muster).
+
+**Cache-Sperre in Chromium, Minimaltest** (8 gleichzeitige Ranges auf dieselbe URL, Server
+antwortet nach 300 ms):
+
+```js
+const t0 = performance.now();
+const ends = await Promise.all([...Array(8)].map(async (_, i) => {
+  const r = await fetch(url, { headers: { range: `bytes=${i * 20000}-${i * 20000 + 5999}` } /* , cache: "no-store" */ });
+  await r.arrayBuffer();
+  return Math.round(performance.now() - t0);
+}));
+// Chromium 141, ohne cache-Option: 332, 627, 931, 1235, 1540, 1845, 2149, 2454
+// mit cache: "no-store":            314, 315, 317, 318, 321, 322, 324, 325
+```
+
+Kein Antwort-Header (`ETag`, `Cache-Control: public` oder `no-store`) hebt die Sperre auf, nur
+`cache: "no-store"` im Request. Firefox und WebKit wurden nicht getestet; `no-store` schadet dort
+nicht.
+
 ## Reihenfolge von hier aus
 
-Vite (Stufe 4) und der Startpfad (Stufe 7) sind erledigt. Die weitere Reihenfolge steht im
-[Performance-Report](PERFORMANCE_REPORT_2026-09-24.md), Abschnitt 8; die offenen Punkte stehen
-in dieser Reihenfolge in `docs/TODO.md` („Ladezeit / Laufzeit“).
+Vite (Stufe 4), der Startpfad (Stufe 7) und D3 sind erledigt. Weiter, wie im Report begründet:
+D1 + A7 (Laufzeit, klein) → B1 mit Purge (vor allem fürs Pannen/Zoomen) → C1 messen und
+inhaltlich entscheiden → B3, wenn Kosten und Limits passen → der Rest (D2, B4, C3, E1/E2/E4).
+Die offenen Punkte stehen in dieser Reihenfolge in `docs/TODO.md` („Ladezeit / Laufzeit").

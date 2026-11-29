@@ -178,12 +178,12 @@ sind nicht klonbar). Kein Typ hätte das gefangen — ein Browser-Smoke-Test sch
       Beide Zusicherungen per Gegenprobe verifiziert (2026 eingefügt / Referenzzahl verfälscht →
       schlagen an). Korrektur zum alten Eintrag: die Referenz war **nicht** veraltet, sie stand
       längst auf 2017–2025 / 2.219.353 Zeilen. Pipeline-Tests 39 → 41.
-      *(vorher REFACTORING_PLAN §13 Punkt 5)*
+      *(aus dem Review nach dem Refactor, 2026-06)*
 
 ## Ladezeit / Laufzeit
 
-Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.md) und
-[`PERFORMANCE_REPORT_2026-09-24.md`](PERFORMANCE_REPORT_2026-09-24.md) (IDs = Report).
+Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.md) (IDs =
+Maßnahmenkatalog dort).
 
 - [x] **D3 — Torten-Bilder quantisiert** (2026-11-07, Branch `temp/cluster-pies`) — Bildname aus
       Größenstufe + Anteilen in ganzen Prozent (`pie-64-1-12`) statt der exakten Zahlen; ein
@@ -538,7 +538,7 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
       die 2 Tiles); gegengeprüft über die öffentliche URL (Größen identisch, Felder 10 bzw. 7)
       und mit den Vertragstests OHNE lokales `data/` (= der CI-Pfad, 3/3 grün).
       (Doppelpunkt-Tags heißen im Tile mit `_`.)
-- [x] **Lazy-Sources** (2026-09-18, REFACTORING_PLAN §13 Punkt 7) — beim Start werden nur die
+- [x] **Lazy-Sources** (2026-09-18, aus dem Review nach dem Refactor) — beim Start werden nur die
       Unfall-Quellen registriert; Quellen + Layer eines Registry-Eintrags entstehen beim ersten
       Einschalten (`ensureEntry` in `js/layers/registry.js`). `addLayers.js` legt nur noch die
       Zeichenreihenfolge fest (`DRAW_ORDER`); nachträglich angelegte Layer hängen per `beforeId`
@@ -553,7 +553,7 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 ## Daten-Export (alle Unfälle als Datei auf data.vizsim.de)
 
 Konzept: `KONZEPT_DATENEXPORT.md` (intern, nicht im Repo; Entwürfe und Messskripte in
-`docs/intern/entwuerfe_datenexport.zip`). Stufe 1 auf `temp/datenexport`.
+`docs/intern/entwuerfe_datenexport/`). Stufe 1 auf `temp/datenexport`.
 
 - [x] **D0 — Echtmessung** (2026-10-03): `UIDENTSTLAE` fehlt 2016/2018/2019 ganz und ist 2021
       für NRW verstümmelt (als Zahl gerundet, 823 doppelte IDs) → `unfall_id` nimmt je Land und
