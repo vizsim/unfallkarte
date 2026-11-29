@@ -156,10 +156,43 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
       oder die Projekte umstellen (≥ 5.12). **Zurückgestellt** (Entscheidung 2026-11-28): bleiben
       vorerst MVT, später zusammen mit den fremden Projekten umstellen.
       **Bleiben MVT:** Lärm (MLT in Berlin +13 … +21 % und 3× langsamer dekodiert), Uber (−18 %,
-      aber 2,6× langsamer) — mit neuer manby-Version erneut messen (`tools/mlt/compare.mjs`).
-      Optional: manby-Issues zu Join+MLT (dann `mlt_join.py` wieder durch `manby join` ersetzen,
-      Vergleich mit `diff-archives.mjs`) und zum Lärm (`--coalesce-densest-as-needed`, Gleichstand
-      bei der Wahl der Nachbarfläche; Zahlen in DONE.md), Upstream-Issue bei freestiler.
+      aber 2,6× langsamer) — beim manby-Update erneut messen (nächster Punkt).
+      Optional: Upstream-Issue bei freestiler.
+- [ ] **manby-Update** (sobald das Release nach 0.2.13 auf PyPI ist — es bringt die Fixes aus
+      #125 und #123, DONE.md „manby-Issues") — Pin in `pipeline/pyproject.toml` anheben, dann:
+      (1) `mlt_join.py` durch `manby join` ersetzen (`tile_join` mit `fmt="mlt"`; Tests in
+      `test_mlt.py` mitziehen, die Prüfung „Formate nie gemischt" behalten), CLAUDE.md
+      („MLT-Ebenen") anpassen. (2) Seit 0.2.12 ist mlt-core neu (0.22.2 → 0.23.0) → die Bytes
+      jeder MLT ändern sich: alle MLT-Archive neu bauen und mit `tools/tiles/diff-archives.mjs`
+      dekodiert gegen die heutigen vergleichen, die Unfälle auch mit `--mlt-decoder` von
+      routing_bulk. Dateinamen und Format bleiben → kein 4-Schritt-Ausrollen, nur `deploy`.
+      (3) Lärm (Tag + Nacht) gegen tippecanoe 2.82 vergleichen — sollte jetzt Kachel für Kachel
+      gleich sein; dann den Vorbehalt in DONE.md (Stufe 1) schließen. (4) Lärm + Uber als MLT neu
+      messen (`tools/mlt/compare.mjs`), dabei `--mlt-profile` probieren (`native`/`min-size`, liest
+      GL JS ab 6.0). Wenig Hoffnung: laut manby werden FSST/FastPFOR mit gzip eher größer,
+      `min-size` kann die Zeichenreihenfolge ändern, und das langsame Dekodieren liegt am
+      Browser-Decoder, nicht an manby.
+- [ ] **Pipeline mit manby-Bordmitteln vereinfachen** (optional, nach dem manby-Update) — alles
+      schon in manby, kein Feature-Request nötig (Stand 2026-11-29):
+      (a) **`--cluster-categories=UKATEGORIE`** zählt die Werte einer Spalte je Cluster (jeder
+      Punkt bekommt `UKATEGORIE:<wert>` = 1, Clustern und Coalesce summieren) — ersetzt die
+      One-Hot-Spalten in `write_grouped_geojson` und das handgebaute dünne GeoJSON samt
+      Laufzeit-accumulate-Liste der Merkmals-Cluster (`write_cluster_modes_geojson`). **Haken:**
+      die Felder heißen `UKATEGORIE:1` statt `UKATEGORIE__1` → Frontend-Vertrag
+      (`generatePieIcon.js`, `clusterModes.js`, `accidentPopup.js` samt Unit-/Web-Tests, Golden)
+      und neuer Dateiname, Ausrollen wie Stufe 3b (Cluster-Quellen stehen im Code). Die Szenarien
+      tragen `UKATEGORIE__k` aus der eigenen Pipeline (`js/layers/scenarios.js`) → entweder zwei
+      Schreibweisen oder bei manby um eine Option fürs Trennzeichen bitten. Prüfen: mehrere
+      Spalten in einem Lauf (Merkmals-Cluster), Unfälle ohne Beteiligung (heute ohne `BET__`-Feld;
+      mit Werteliste zählt manby den Rest als `BET:_other`), BET-Maske als Spalte der Eingabe.
+      (b) **GeoParquet direkt als Eingabe** (manby typisiert wie das FGB, das GDAL daraus machte)
+      → die GeoJSON-.gz- und FGB-Zwischendateien fallen weg. **Haken:** tippecanoe liest kein
+      Parquet, der Vergleichsweg `tiler: tippecanoe` bräuchte für diese Ebenen weiter FGB.
+      Vorher/nachher mit `diff-archives.mjs` (Typen können sich gegenüber GeoJSON ändern).
+      (c) **`manby stats`** (Größe + Features je Zoom, `--layers`, `--largest=N`) und
+      **`manby decode`** für schnelle Blicke in ein Archiv. `tools/mlt/compare.mjs` (Viewport,
+      Dekodierzeit im Browser) und `diff-archives.mjs` (prüft mit dem Browser-Decoder) bleiben —
+      darum auch kein Request für ein `manby diff`.
 - [ ] **Sc6-Tiles ohne Namen** — `scenario6-polys` tragen nur `oid` +
       `total_tempo50_highway_length_m`, kein `name`/`amenity`. Deshalb sahen überlappende
       Buffer (Schulgelände + Kita-Node) im Popup identisch aus; Popup zeigt jetzt Länge +

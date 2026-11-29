@@ -367,6 +367,17 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
 
 ## Daten / Pipeline
 
+- [x] **manby-Issues gestellt und gefixt** (2026-11-29) — zwei Issues bei
+      [birkskyum/manby](https://github.com/birkskyum/manby), beide mit Minimal-Beispiel (gegen
+      0.2.11 und 0.2.12 geprüft), beide am selben Tag gefixt und gemergt; Release stand noch aus
+      (0.2.13 hat sie nicht). **#121** `manby join` liest kein MLT → PR #125: erkennt MLT-Eingaben,
+      reicht getrennte Layer unverändert durch (wie `mlt_join.py`), kodiert sonst neu, und lässt bei
+      Fehlern keine leere Ausgabedatei mehr liegen. **#122** Feature-Reihenfolge beim Lärm → PR #123.
+      Die Ursache war nicht die vermutete Wahl der Nachbarfläche (Stufe-1-Eintrag unten): mit
+      `--drop-/--coalesce-densest-as-needed` sortiert tippecanoe Polygone nach ihrem Schwerpunkt; bei
+      einem Splitter mit Fläche < 1 wird der unendlich, x86-C++ macht daraus Index 0 (sortiert
+      zuerst), Rust sättigt (sortiert zuletzt). Mini-Polygon-Ersatz und `--coalesce` folgen der
+      Reihenfolge, daher die Unterschiede. Übernahme: TODO („manby-Update").
 - [x] **`temp/manby` ausgerollt** (2026-11-28, `main` = `fbe0f87`) — Stufen 1, 2, 3a, 3b samt
       Datenauffrischung, in der Pflicht-Reihenfolge (CLAUDE.md, „MLT-Ebenen"): (0) `deploy` mit dem
       alten Manifest, 23 Dateien in 4 min, öffentlich geprüft (200, Größe, CORS); (1) `2b724ac` nach
@@ -462,9 +473,11 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
       Layer-Reihenfolge in zusammengefügten Kacheln (tile-join ordnet nach Bytes; zählt für MapLibre
       nicht). Mit `--ignore-number-type` gleich. **movebis:** der `-j`-Filter verglich `is_major`
       mit `"1"` → z9–z12 fielen stumm leer aus; jetzt `1`, dann gleich (bis auf den Typ). **Lärm:**
-      der einzige echte manby-Unterschied (2.78 = 2.82 identisch) — bei `--coalesce-densest-as-needed`
-      bekommen kleine eingeschmolzene Flächen bei Gleichstand eine andere Nachbar-Klasse: 0,03 % der
-      Features bei z14 … 1,7 % bei z6, nichts fehlt, nichts verschoben — hingenommen.
+      der einzige echte manby-Unterschied (2.78 = 2.82 identisch) — kleine eingeschmolzene Flächen
+      bekommen eine andere Nachbar-Klasse: 0,03 % der Features bei z14 … 1,7 % bei z6, nichts fehlt,
+      nichts verschoben — hingenommen. (Damals als Gleichstand bei `--coalesce-densest-as-needed`
+      gedeutet; die wirkliche Ursache, eine andere Sortierung von Splitter-Polygonen, steht oben
+      bei „manby-Issues", gefixt in manby #123.)
       **Frontend:** der Sc2-Grundfilter verglich `biped_count` mit `"0"/"1"/"2"` → `to-number > 2`
       (Golden neu aufgenommen, Diff = nur dieser Filter); volle Web-Suite gegen die manby-Archive
       grün (92 passed, `./data` dafür auf einen Symlink-Spiegel umgebogen). **Zeit** (nur Kacheln):
