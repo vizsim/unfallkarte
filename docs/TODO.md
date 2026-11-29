@@ -72,7 +72,7 @@ Reihenfolge wie im Report, Abschnitt 8.
 ## Analyse-Report (`report.html`, Stand: [`ANALYSE_REPORT.md`](ANALYSE_REPORT.md))
 
 Live seit 2026-11-07 **nur der Datenteil** (Stand: DONE.md): Kreuzung und Einrichtung, Abschnitte
-1–5 + Datengrundlage, Druck; Einstieg über das Akkordeon „Analyse", Rechtsklick und Popup-Link. Der
+1–5 + Datengrundlage, Druck; seit 2026-11-29 auch Gebiet und Gemeinde (ohne Rechtsteil); Einstieg über das Akkordeon „Analyse", Rechtsklick und Popup-Link. Der
 Rechtsteil (Weg A/B/C, Maßnahmen, Zuständigkeit, Landesregeln, Brief) ist gebaut und getestet, aber
 hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
 `docs/intern/analyse_report/`.
@@ -99,13 +99,11 @@ hinter `VITE_REPORT_LEGAL` bis R0. Vision, Konzept mit Quellen und Prototyp:
       `relation/…` (Sc6-OSM-Link, Report-Einstieg aus Sc2/6/8 findet die Einrichtung sonst nicht).
 - [ ] **R14 — Sc9 an `report/uko_rules.json`** anbinden (Kriterien je Land wie im Report).
 - [ ] **R15 — Straßenzug** (`sel=s:`), Radinfrastruktur (TILDA) im Report.
-- [ ] **R17 — Gebiet und Gemeinde ausrollen** (gebaut auf `temp/analyse-gebiet`, DONE.md): Gemeinde-
-      Dateien und Manifest liegen seit 2026-11-28 auf B2 (`admin/`, 10.974 JSONs + PMTiles; analysis,
-      report-area, report, golden gegen B2 grün) — offen nur noch der Merge nach main. Danach: Kontext aus Kacheln für kleine Gebiete
-      (Straßen-km nach Tempo, Einrichtungen, Sc9-Häufungen), Vergleich Land/Bund/RegioStaR (R8),
-      Kreise (`sel=ags:` 5-stellig) und Stadtbezirke (Berlin/Hamburg aus `ags` der Unfalldatei),
-      „Gemeinde" im Export-Dialog. Gemeinde-Steckbriefe nach jedem `publish build` neu
-      (`admin build`).
+- [ ] **R17 — Gebiet und Gemeinde ausbauen** (live seit 2026-11-29, DONE.md): Kontext aus Kacheln
+      für kleine Gebiete (Straßen-km nach Tempo, Einrichtungen, Sc9-Häufungen), Vergleich
+      Land/Bund/RegioStaR (R8), Kreise (`sel=ags:` 5-stellig) und Stadtbezirke (Berlin/Hamburg aus
+      `ags` der Unfalldatei), „Gemeinde" im Export-Dialog. Daueraufgabe: Gemeinde-Steckbriefe nach
+      jedem `publish build` neu bauen (`admin build`, dann `deploy`).
 - [ ] **R16 — Ladezeit des Reports messen** (Pages-ähnlicher Server, `tools/perf/`): Range-Anfragen
       je Report (~16 Archive), ggf. Leseradien/Zoom je Archiv nachschärfen. Kartenstart ist
       gemessen (DONE.md: +0,04–0,06 s Mobilfunk). Option: Akkordeon erst beim ersten Gebrauch laden
@@ -193,7 +191,7 @@ Messskripte in `docs/intern/entwuerfe_datenexport.zip`).
       --lifecycle-rule` setzt trotzdem immer ALLE neu). Optional B2 „Caps & Alerts“
       (Tageslimits gegen Massen-Downloads).
 - [ ] Später: Kreis um eine Kreuzung (`sel=k:…`, Terra Draw hat den Modus schon). (Auswertung im
-      Gebiet auf derselben Auswahl: Analyse-Report `sel=g:`, siehe R15.)
+      Gebiet auf derselben Auswahl: Analyse-Report `sel=g:`, live seit 2026-11-29.)
 - [ ] Quellenvermerk: vorgegebenen Wortlaut des Bereitstellers prüfen (Konzept § 7.3).
 
 ## Aufräumen

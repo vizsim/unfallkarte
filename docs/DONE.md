@@ -220,8 +220,11 @@ Hintergrund, Messungen und Bewertung: [`PERFORMANCE_PLAN.md`](PERFORMANCE_PLAN.m
       45,0 → 54,0 KB gzip, 17 → 18 Anfragen; Legende 2,74 → 2,79 s bzw. 2,75 → 2,79 s, erster
       Unfallpunkt 4,13 → 4,19 s bzw. 4,15 → 4,19 s, fertig 5,66 → 5,70 s bzw. 5,67 → 5,72 s. Davon
       ~5,6 KB das Akkordeon — als vertretbar angenommen (User), Lazy-Laden als Option in R16.
-- [x] **Gebiet und Gemeinde im Report** (2026-11-28, Branch `temp/analyse-gebiet`, noch nicht
-      gemergt — Ausrollen: TODO R17). Chips „Gebiet" und „Gemeinde" im Akkordeon, Kontextmenü
+- [x] **Gebiet und Gemeinde im Report** (gebaut 2026-11-28 auf `temp/analyse-gebiet`, live seit
+      2026-11-29 per Fast-Forward, main `afed828`, CI + Pages-Deploy grün). Vor dem Merge lagen die
+      Gemeinde-Dateien auf B2 (`admin/municipalities.pmtiles`, 10.974 JSONs im Unterordner
+      `admin/municipalities/` — bewusst nicht im Bucket-Root; Manifest-Eintrag `municipalities`);
+      analysis, report-area, report und golden liefen vorher nur gegen B2 grün. Ausbau: TODO R17. Chips „Gebiet" und „Gemeinde" im Akkordeon, Kontextmenü
       „Gemeinde hier analysieren", Report-Links `sel=g:<Polyline>` (dieselbe Zeichenkette wie im
       Karten-Permalink, Kodierung jetzt geteilt in `js/utils/linkCodec.js`) und `sel=ags:<AGS>`.
       **Warum aus der Unfalldatei statt aus den Kacheln:** die 36-Kachel-Grenze schafft auf z14 nur
